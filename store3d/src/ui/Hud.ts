@@ -52,6 +52,9 @@ type HudHandlers = {
   evening: boolean;
   /** Flips between day and evening; returns true when it is now evening. */
   toggleEvening: () => boolean;
+  winter: boolean;
+  /** Flips the winter look (snow, pine, lights); returns true when it is now on. */
+  toggleWinter: () => boolean;
   openMenu: () => void;
   openCart: () => void;
   /** Renders a product rail into `host`; returns the cleanup. */
@@ -340,7 +343,17 @@ export class Hud {
     };
     renderEvening(this.handlers.evening);
     eveningButton.addEventListener("click", () => renderEvening(this.handlers.toggleEvening()));
-    right.append(this.cartButton, eveningButton, soundButton, helpButton);
+    const winterButton = el("button", "hud-icon-btn hud-icon-btn--svg hud-icon-btn--toggle");
+    winterButton.type = "button";
+    winterButton.append(icon("snow", 18));
+    const renderWinter = (on: boolean) => {
+      winterButton.setAttribute("aria-label", on ? "Tắt không gian mùa đông" : "Bật không gian mùa đông");
+      winterButton.setAttribute("aria-pressed", String(on));
+      winterButton.title = on ? "Mùa đông: đang bật" : "Mùa đông";
+    };
+    renderWinter(this.handlers.winter);
+    winterButton.addEventListener("click", () => renderWinter(this.handlers.toggleWinter()));
+    right.append(this.cartButton, winterButton, eveningButton, soundButton, helpButton);
     bar.append(right);
     this.setCartCount(0);
     return bar;

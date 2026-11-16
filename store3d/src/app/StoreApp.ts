@@ -39,6 +39,7 @@ import { buildShelving } from "../scene/furniture/shelving";
 import { buildWallDecor } from "../scene/furniture/wallDecor";
 import { Fireworks } from "../scene/fireworks";
 import { TapRipple } from "../scene/tapRipple";
+import { Winter } from "../scene/winter";
 import { productFabric } from "../scene/furniture/productDisplay";
 import { buildSurroundings } from "../scene/surroundings";
 import { animateMarkers, buildZoneMarkers, markerSprite, type ZoneMarker } from "../scene/markers";
@@ -66,6 +67,12 @@ const DAY_HEMI = new Color("#FFFFFF");
 const EVENING_HEMI = new Color("#C8B4A8");
 const DAY_SUN = new Color("#FFF6EA");
 const MOON = new Color("#A9B6E0");
+/** Winter: an overcast, snowy sky by day and a deeper blue after dark; the sun is paler. */
+const WINTER_SKY = new Color("#DDE4EA");
+const WINTER_EVENING_SKY = new Color("#2F3A5A");
+const WINTER_SUN = new Color("#F3F5FF");
+/** Fog distances: snowfall closes the view in a little. */
+const FOG = { clear: [40, 140], snow: [26, 120] } as const;
 
 /**
  * Opening scene (seconds): the guest stands on the pavement outside, the glass doors open and she
@@ -192,7 +199,7 @@ export class StoreApp {
 
     // Soft daylight sky; a light haze blends the far end of the street into it.
     this.scene.background = new Color(SKY);
-    this.scene.fog = new Fog(SKY, 40, 140);
+    this.scene.fog = new Fog(SKY, FOG.clear[0], FOG.clear[1]);
     this.buildWorld();
     this.input = new InputController(host, {
       onTap: (x, y) => {
@@ -322,11 +329,20 @@ export class StoreApp {
       surroundings.group,
     ];
     this.scene.add(room, ...furniture);
+    // Winter decor is baked on its own (see scene/winter.ts) and hangs off the parts it follows:
+    // the roof (shown outside only), the awning and the front wall (both fade), the door leaves.
+    const front = walls[walls.length - 1]!;
+    roof.add(this.winter.roofSnow);
+    surroundings.awning.add(this.winter.awningSnow);
+    front.group.add(this.winter.frontDecor.group);
+    door.leaves.forEach((leaf, index) => leaf.add(this.winter.wreaths.groups[index]!));
+    front.materials.push(...this.winter.frontDecor.materials, ...this.winter.wreaths.materials);
+    this.scene.add(this.winter.root);
     // Furniture never moves: bake it into a few batches (the room's fading walls stay separate).
     mergeOccluders(furniture);
     const batches = mergeStaticMeshes(furniture);
     if (batches.length) this.scene.add(...batches);
-    for (const object of [room, ...furniture, ...batches]) freezeStatic(object);
+    for (const object of [room, ...furniture, ...batches, this.winter.root]) freezeStatic(object);
 
     this.scene.traverse((object) => {
       if (object.userData.zoneId || object.userData.floor) this.pickables.push(object);
@@ -412,6 +428,7 @@ export class StoreApp {
   private evening = 0;
   private readonly fireworks = new Fireworks();
   private readonly ripple = new TapRipple();
+  private readonly winter = new Winter();
   private eveningTarget = 0;
 
   /** Switches between daylight and the evening look (lights on, dusk sky). */
@@ -428,17 +445,40 @@ export class StoreApp {
     this.applyEvening();
   }
 
+  /**
+   * Switches the winter look on or off: snow outside, a pine, light strings and paper snowflakes
+   * inside, Min in her scarf. Lighting follows through applyEvening.
+   */
+  setWinter(on: boolean): void {
+    if (on === this.winter.enabled) return;
+    this.winter.setEnabled(on);
+    this.cat.setScarf(on);
+    this.collision.seasonal = on ? this.winter.obstacles : [];
+    // The guest may be standing where the pine or the snowman appears: step aside.
+    if (on && this.collision.isBlocked(this.player.x, this.player.z)) {
+      const free = this.collision.nearestFree(this.player.x, this.player.z);
+      this.player.teleport(free.x, free.z, free.x, free.z - 1);
+    }
+    const fog = this.scene.fog as Fog;
+    [fog.near, fog.far] = on ? FOG.snow : FOG.clear;
+    this.applyEvening();
+    // The pine casts a shadow: redraw the (otherwise one-time) shadow map.
+    this.renderer.shadowMap.needsUpdate = true;
+    this.markActive();
+  }
+
   private applyEvening(): void {
     const k = this.evening;
     const lerp = MathUtils.lerp;
+    const winter = this.winter.enabled;
     const sky = this.scene.background as Color;
-    sky.copy(DAY_SKY).lerp(EVENING_SKY, k);
+    sky.copy(winter ? WINTER_SKY : DAY_SKY).lerp(winter ? WINTER_EVENING_SKY : EVENING_SKY, k);
     this.scene.fog?.color.copy(sky);
     this.hemisphere.intensity = lerp(1.5, 1.45, k);
     this.hemisphere.color.copy(DAY_HEMI).lerp(EVENING_HEMI, k);
     this.ambient.intensity = lerp(0.3, 0.85, k);
-    this.sun.intensity = lerp(1.5, 0.22, k);
-    this.sun.color.copy(DAY_SUN).lerp(MOON, k);
+    this.sun.intensity = lerp(winter ? 1.3 : 1.5, 0.22, k);
+    this.sun.color.copy(winter ? WINTER_SUN : DAY_SUN).lerp(MOON, k);
     for (const light of this.pendantLights) {
       light.intensity = lerp(2.4, 11, k);
       light.distance = lerp(6.5, 9.5, k);
@@ -460,6 +500,7 @@ export class StoreApp {
     const height = this.host.clientHeight || window.innerHeight;
     this.renderer.setSize(width, height, false);
     this.cameraRig.setAspect(width / height);
+    this.winter.setViewport(height * this.pixelRatio, this.cameraRig.camera.fov);
   }
 
   private frame(): void {
@@ -474,6 +515,7 @@ export class StoreApp {
       this.updateWalls(dt);
       this.updateBillboards(dt);
       this.fireworks.update(dt, this.evening);
+      this.updateWinter(dt);
       this.updateDoorMarkers();
       this.renderer.render(this.scene, this.cameraRig.camera);
       return;
@@ -502,6 +544,7 @@ export class StoreApp {
     this.updateDoor(dt);
     this.updateEvening(dt);
     this.fireworks.update(dt, this.evening);
+    this.updateWinter(dt);
     this.updateOccluders(dt);
     this.updateBillboards(dt);
     this.updateZone();
@@ -541,6 +584,16 @@ export class StoreApp {
         material.depthWrite = solid && material.userData.depthWrite !== false;
       }
     }
+  }
+
+  /**
+   * Snow falls outside only. With the guest indoors and the camera out over the pavement looking
+   * in, the flakes would drift across the shelves, so they show only when the camera is inside
+   * too (turned to look out through the windows) or the guest is out on the street.
+   */
+  private updateWinter(dt: number): void {
+    const guestOutside = this.player.z > ROOM.halfDepth - 0.3;
+    this.winter.update(dt, this.evening, guestOutside || this.cameraRig.camera.position.z < ROOM.halfDepth - 0.2);
   }
 
   private doorOpen = 0;

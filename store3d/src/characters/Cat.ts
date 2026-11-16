@@ -51,6 +51,7 @@ export class Cat {
   private readonly tail: Group[] = [];
   private readonly tag = nameTag("Min", 0.5);
   private readonly heart: Sprite;
+  private readonly scarf = new Group();
   private state: CatState = "rest";
   private activity: Activity = "loaf";
   private waypoint = 0;
@@ -99,6 +100,11 @@ export class Cat {
 
   get petDuration(): number {
     return PET_DURATION;
+  }
+
+  /** Min wears her scarf while the shop is in its winter look. */
+  setScarf(on: boolean): void {
+    this.scarf.visible = on;
   }
 
   /** Belly up, purring, hearts. */
@@ -354,6 +360,16 @@ export class Cat {
     const ring = mesh(new TorusGeometry(0.052, 0.009, 8, 20), collar, [0, 0.245, 0.15], this.pose);
     ring.rotation.x = Math.PI / 2 - 0.5;
     mesh(new SphereGeometry(0.013, 10, 8), bell, [0, 0.2, 0.2], this.pose);
+
+    // Winter: a knitted scarf over her collar, one end hanging at her chest.
+    const wool = new MeshStandardMaterial({ color: "#C7766A", roughness: 1 });
+    const wrap = mesh(new TorusGeometry(0.056, 0.019, 8, 20), wool, [0, 0.245, 0.15], this.scarf);
+    wrap.rotation.x = Math.PI / 2 - 0.5;
+    const end = mesh(new CapsuleGeometry(0.014, 0.06, 3, 8), wool, [0.04, 0.2, 0.185], this.scarf);
+    end.rotation.z = -0.25;
+    end.scale.set(1.3, 1, 0.6);
+    this.scarf.visible = false;
+    this.pose.add(this.scarf);
 
     let parent = this.pose;
     let y = 0.21;

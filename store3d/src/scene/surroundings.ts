@@ -62,11 +62,11 @@ function buildStreet(materials: MaterialLibrary): Group {
   // Street lamps.
   const iron = materials.surface("#6E7A66", { roughness: 0.6 });
   const glow = new MeshStandardMaterial({ color: "#FFF3D6", emissive: "#FFE9B8", emissiveIntensity: 0.6, userData: { glow: { day: 0.6, night: 2.4 } } });
-  for (const x of [-8.5, 0.0, 8.5]) {
-    const z = STREET.kerb - 0.45;
-    mesh(new CylinderGeometry(0.05, 0.07, 3.4, 10), iron, [x + 3.2, 1.7, z], group, quiet);
-    mesh(new SphereGeometry(0.18, 14, 10), glow, [x + 3.2, 3.45, z], group, quiet);
-    mesh(new ConeGeometry(0.24, 0.18, 14), iron, [x + 3.2, 3.62, z], group, quiet);
+  for (const x of STREET_LAMPS.xs) {
+    const z = STREET_LAMPS.z;
+    mesh(new CylinderGeometry(0.05, 0.07, 3.4, 10), iron, [x, 1.7, z], group, quiet);
+    mesh(new SphereGeometry(0.18, 14, 10), glow, [x, 3.45, z], group, quiet);
+    mesh(new ConeGeometry(0.24, 0.18, 14), iron, [x, 3.62, z], group, quiet);
   }
   // A bench on the pavement.
   const wood = materials.surface(palette.oak, { roughness: 0.7 });
@@ -103,9 +103,9 @@ function pavingTexture(): CanvasTexture {
 
 // ---------- Neighbouring houses ----------
 
-type House = { x0: number; x1: number; z0: number; z1: number; height: number; color: string; face: "+z" | "-z" | "+x" | "-x" };
+export type House = { x0: number; x1: number; z0: number; z1: number; height: number; color: string; face: "+z" | "-z" | "+x" | "-x" };
 
-const HOUSES: House[] = [
+export const HOUSES: House[] = [
   // Left and right of the shop, past a narrow alley.
   { x0: -17, x1: -6.8, z0: -7, z1: D + 0.3, height: 5.6, color: "#EAD9C7", face: "+z" },
   { x0: 6.8, x1: 17, z0: -7, z1: D + 0.3, height: 6.2, color: "#DDE3D6", face: "+z" },
@@ -193,18 +193,24 @@ function shade(hex: string, amount: number): string {
 
 // ---------- Trees and planters ----------
 
+/** Leaf blobs of a street tree: offset from the foot and radius, before scaling. */
+export const TREE_BLOBS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0, 2.2, 0, 0.9],
+  [0.45, 1.95, 0.2, 0.62],
+  [-0.42, 2.0, -0.15, 0.66],
+  [0.1, 2.65, -0.2, 0.6],
+];
+/** Street trees along the kerb. */
+export const STREET_TREES = { xs: [-13, -9.5, 8.5, 12.5], z: STREET.kerb - 0.6, scale: 1.1 } as const;
+/** Lamp posts on the pavement. */
+export const STREET_LAMPS = { xs: [-5.3, 3.2, 11.7], z: STREET.kerb - 0.45 } as const;
+
 function tree(parent: Group, x: number, z: number, scale: number, trunk: Material, leaves: Material[]): void {
   const group = new Group();
   group.userData.occluder = { x, z, radius: 1.0 * scale, height: 2.4 * scale };
   parent.add(group);
   mesh(new CylinderGeometry(0.08 * scale, 0.12 * scale, 1.8 * scale, 8), trunk, [x, 0.9 * scale, z], group, quiet);
-  const blobs: Array<[number, number, number, number]> = [
-    [0, 2.2, 0, 0.9],
-    [0.45, 1.95, 0.2, 0.62],
-    [-0.42, 2.0, -0.15, 0.66],
-    [0.1, 2.65, -0.2, 0.6],
-  ];
-  blobs.forEach(([dx, dy, dz, r], index) => {
+  TREE_BLOBS.forEach(([dx, dy, dz, r], index) => {
     mesh(new SphereGeometry(r * scale, 12, 9), leaves[index % leaves.length]!, [x + dx * scale, dy * scale, z + dz * scale], group, quiet);
   });
 }
@@ -214,7 +220,7 @@ function buildGreenery(materials: MaterialLibrary): Group {
   const trunk = materials.surface("#8B6E55", { roughness: 0.9 });
   const leaves = [materials.surface("#9AA58C", { roughness: 1 }), materials.surface("#A9B49A", { roughness: 1 }), materials.surface("#8E9C7E", { roughness: 1 })];
   // Street trees along the kerb, a few more in the alleys and across the road.
-  for (const x of [-13, -9.5, 8.5, 12.5]) tree(group, x, STREET.kerb - 0.6, 1.1, trunk, leaves);
+  for (const x of STREET_TREES.xs) tree(group, x, STREET_TREES.z, STREET_TREES.scale, trunk, leaves);
 
   // Window planters under the shop's front windows.
   const box = materials.surface(palette.oak, { roughness: 0.7 });
@@ -293,7 +299,11 @@ function signTexture(): CanvasTexture {
 
 // ---------- Hàn river and the Dragon Bridge ----------
 
-const RIVER = { near: STREET.far + 4.2, far: STREET.far + 78 } as const;
+export const RIVER = { near: STREET.far + 4.2, far: STREET.far + 78 } as const;
+/** Palms on the riverside walk. */
+export const PALMS = { xs: [-22, -12, -2, 8, 13, 36], z: STREET.far + 2.7, height: 4.2 } as const;
+/** Sơn Trà mountain on the far bank: a flattened half sphere. */
+export const MOUNTAIN = { radius: 40, at: [55, -6, RIVER.far + 45], scale: [1.6, 0.55, 1] } as const;
 /** The bridge crosses the river towards the far bank, a little to the side of the shop. */
 /** Off to the side of the shop, far enough that the whole dragon reads from the shop front. */
 const BRIDGE = { x: 20, deck: 3.4, width: 5.2 } as const;
@@ -312,7 +322,7 @@ function buildRiverside(materials: MaterialLibrary): Group {
   for (let x = -60; x <= 60; x += 1.6) slab(rail, x - 0.03, x + 0.03, 0, 0.95, RIVER.near - 0.08, RIVER.near - 0.02, group, quiet);
   const trunk = materials.surface("#A08368", { roughness: 0.9 });
   const frond = materials.surface("#8FA27C", { roughness: 1 });
-  for (const x of [-22, -12, -2, 8, 13, 36]) palm(group, x, (STREET.far + RIVER.near) / 2 + 0.6, trunk, frond);
+  for (const x of PALMS.xs) palm(group, x, PALMS.z, trunk, frond);
 
   // The river: a wide, calm sheet of water.
   const water = mesh(new PlaneGeometry(240, RIVER.far - RIVER.near), new MeshStandardMaterial({ color: "#A7C6C7", roughness: 0.25, metalness: 0.15 }), [0, -0.6, (RIVER.near + RIVER.far) / 2], group, quiet);
@@ -327,13 +337,13 @@ function buildRiverside(materials: MaterialLibrary): Group {
     const height = 6 + ((i * 37) % 11);
     slab(new MeshStandardMaterial({ color: tones[i % tones.length], roughness: 1 }), x0, x0 + 7, 0, height, RIVER.far, RIVER.far + 6, group, quiet);
   }
-  const mountain = mesh(new SphereGeometry(40, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: "#B9C7B6", roughness: 1 }), [55, -6, RIVER.far + 45], group, quiet);
-  mountain.scale.set(1.6, 0.55, 1);
+  const mountain = mesh(new SphereGeometry(MOUNTAIN.radius, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: "#B9C7B6", roughness: 1 }), [...MOUNTAIN.at], group, quiet);
+  mountain.scale.set(...MOUNTAIN.scale);
   return group;
 }
 
 function palm(parent: Group, x: number, z: number, trunk: Material, frond: Material): void {
-  const height = 4.2;
+  const height = PALMS.height;
   const group = new Group();
   group.userData.occluder = { x, z, radius: 1.0, height: 3.5 };
   parent.add(group);

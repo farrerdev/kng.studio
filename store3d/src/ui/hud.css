@@ -891,6 +891,12 @@ html body,
   place-items: center;
 }
 
+/* On/off buttons (winter look): filled while on. */
+.hud-icon-btn--toggle[aria-pressed="true"] {
+  background: var(--hud-ink);
+  color: #f8f4ee;
+}
+
 /* Brand CTAs: Instagram / Messenger in their own colours with the logo, so they read at a glance. */
 .btn--brand {
   display: inline-flex;
@@ -1056,13 +1062,16 @@ html body,
   }
 }
 
-/* Narrow phones: a slimmer logo pill so the whole top bar fits. */
+/* Narrow phones: a slimmer logo pill (no arrow) and tighter round buttons so the whole top bar fits. */
 @media (max-width: 420px) {
   .hud-brand {
     font-size: 16px;
     letter-spacing: 0.08em;
-    padding: 8px 12px;
-    gap: 4px;
+    padding: 8px 10px;
+  }
+
+  .hud-brand svg {
+    display: none;
   }
 
   .hud-top {
@@ -1071,12 +1080,24 @@ html body,
   }
 
   .hud-top__actions {
-    gap: 6px;
+    gap: 4px;
   }
 
   .hud-icon-btn,
   .hud-cart {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 365px) {
+  .hud-brand {
+    font-size: 15px;
+  }
+
+  .hud-icon-btn,
+  .hud-cart {
+    width: 32px;
+    height: 32px;
   }
 }

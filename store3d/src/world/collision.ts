@@ -14,6 +14,9 @@ const BODY_RADIUS = 0.24;
 
 /** Flat 2D collision against the static floor plan (the shop is a single level). */
 export class CollisionWorld {
+  /** Obstacles that come and go with the season's decor (see scene/winter.ts). */
+  seasonal: readonly Circle[] = [];
+
   constructor(
     private readonly rects: readonly Rect[] = [...OBSTACLE_RECTS, ...OUTDOOR_RECTS],
     private readonly circles: readonly Circle[] = [...OBSTACLE_CIRCLES, ...OUTDOOR_CIRCLES],
@@ -34,6 +37,9 @@ export class CollisionWorld {
       if (x > r.x0 - radius && x < r.x1 + radius && z > r.z0 - radius && z < r.z1 + radius) return true;
     }
     for (const c of this.circles) {
+      if (Math.hypot(x - c.x, z - c.z) < c.r + radius) return true;
+    }
+    for (const c of this.seasonal) {
       if (Math.hypot(x - c.x, z - c.z) < c.r + radius) return true;
     }
     return false;

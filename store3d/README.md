@@ -69,6 +69,16 @@ Prints are drawn on a canvas (`src/scene/prints.ts`), coloured from the pattern 
 mai" → daisies on butter, "Hoa nơ đỏ" → red bows…); product photos are not used as textures.
 The "Đang được yêu thích" podium shows the storefront's popular ranking (top 5).
 
+## Winter look
+
+`src/scene/winter.ts` is the shop's winter look, switched as a whole with the snowflake button in
+the top bar (`StoreApp.setWinter`). On by default from November to February; the guest's choice is
+kept in `localStorage` (`kng3d.winter`). It only adds geometry over the normal scene: snowfall
+(GPU-animated points, outside only), snow on the pavements, road, roofs, trees, lamps, awning and
+sign, a snowman by the door; indoors a pine with fairy lights and gifts in the front window, light
+strings over the windows, paper snowflakes, door wreaths and Min's scarf. The sky, fog and sun turn
+wintry in `applyEvening`; the pine and the snowman are seasonal obstacles (`CollisionWorld.seasonal`).
+
 The scrunchie stand is decor: a matching scrunchie is a gift with every set, not a product.
 
 ## Structure

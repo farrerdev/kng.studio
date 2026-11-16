@@ -44,19 +44,27 @@ function isDarkOutside(): boolean {
   return hour >= 18 || hour < 6;
 }
 
-// Storage can throw (private mode, blocked); the toggle still works for this visit.
-function readEveningSetting(): boolean | null {
+// Storage can throw (private mode, blocked); the toggles still work for this visit.
+const WINTER_KEY = "kng3d.winter";
+
+/** The winter look is the default from November to February; the guest's own choice is remembered. */
+function isWinterSeason(): boolean {
+  const month = new Date().getMonth() + 1;
+  return month >= 11 || month <= 2;
+}
+
+function readSetting(key: string): boolean | null {
   try {
-    const value = window.localStorage.getItem(EVENING_KEY);
+    const value = window.localStorage.getItem(key);
     return value === null ? null : value === "1";
   } catch {
     return null;
   }
 }
 
-function writeEveningSetting(on: boolean): void {
+function writeSetting(key: string, on: boolean): void {
   try {
-    window.localStorage.setItem(EVENING_KEY, on ? "1" : "0");
+    window.localStorage.setItem(key, on ? "1" : "0");
   } catch {
     /* ignore */
   }
@@ -91,14 +99,23 @@ async function boot(): Promise<void> {
   let cartCount: number | null = null;
   const sounds = new SoundBoard();
   // Evening look by default after dark (local time); the guest's own choice is remembered.
-  let evening = readEveningSetting() ?? isDarkOutside();
+  let evening = readSetting(EVENING_KEY) ?? isDarkOutside();
+  let winter = readSetting(WINTER_KEY) ?? isWinterSeason();
   const hud = new Hud(hudRoot, {
     evening,
     toggleEvening: () => {
       evening = !evening;
-      writeEveningSetting(evening);
+      writeSetting(EVENING_KEY, evening);
       app.setEvening(evening);
       return evening;
+    },
+    winter,
+    toggleWinter: () => {
+      winter = !winter;
+      writeSetting(WINTER_KEY, winter);
+      app.setWinter(winter);
+      hud.toast(winter ? "Mùa đông về rồi, ngoài phố đang có tuyết" : "Đã tắt không gian mùa đông");
+      return winter;
     },
     soundEnabled: sounds.enabled,
     toggleSound: () => {
@@ -129,6 +146,7 @@ async function boot(): Promise<void> {
       return shop.state.pageOpen;
     },
   }, buildFaq((data?.products ?? []).map((product) => product.material)), sounds);
+  app.setWinter(winter);
   app.setEvening(evening, true);
   progress(0.8, "Sắp tới cửa hàng…");
   await app.warmUp();
