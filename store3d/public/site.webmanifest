@@ -1,0 +1,16 @@
+{
+  "name": "KNG.studio · Cửa hàng 3D",
+  "short_name": "KNG 3D",
+  "description": "Dạo shop đồ ngủ muslin KNG.studio trong không gian 3D.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EFE8DF",
+  "theme_color": "#EFE8DF",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

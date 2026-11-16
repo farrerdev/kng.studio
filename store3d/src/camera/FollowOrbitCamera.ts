@@ -5,9 +5,9 @@ const LIMITS = { pitchMin: 0.08, pitchMax: 1.25, distMin: 1.6, distMax: 11 } as 
     see less sideways, so they start further back. */
 const DEFAULT_VIEW = {
   /** Low enough that the ceiling shows across the top of the view, like standing in the shop. */
-  landscape: { pitch: 0.3, distance: 6.6, fov: 54 },
+  landscape: { pitch: 0.3, distance: 5.8, fov: 54 },
   /** Wider lens and a higher angle: a tall screen sees little sideways otherwise. */
-  portrait: { pitch: 0.44, distance: 7.0, fov: 66 },
+  portrait: { pitch: 0.44, distance: 6.2, fov: 66 },
 } as const;
 
 /**
