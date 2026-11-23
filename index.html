@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="light only" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Product photos come from Supabase Storage: open that connection while the app script loads. -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" />
     <meta
       name="description"
       content="Đồ ngủ muslin - ở nhà cũng xinh ✨. Xem mẫu còn hàng, bảng size, giá và đặt hàng ngay. KNG.studio - Đà Nẵng"
@@ -18,13 +20,16 @@
     <meta property="og:title" content="KNG.studio | Muslin homewear" />
     <meta property="og:description" content="Đồ ngủ muslin - ở nhà cũng xinh ✨. Xem mẫu còn hàng, bảng size, giá và đặt hàng ngay. KNG.studio - Đà Nẵng" />
     <meta property="og:url" content="https://kngstudio.shop/" />
-    <meta property="og:image" content="https://kngstudio.shop/favicon-192.png" />
+    <meta property="og:image" content="https://kngstudio.shop/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KNG.studio - đồ ngủ muslin, ở nhà cũng xinh" />
     <meta property="og:locale" content="vi_VN" />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="KNG.studio | Muslin homewear" />
     <meta name="twitter:description" content="Đồ ngủ muslin - ở nhà cũng xinh ✨. Xem mẫu còn hàng, bảng size, giá và đặt hàng ngay. KNG.studio - Đà Nẵng" />
-    <meta name="twitter:image" content="https://kngstudio.shop/favicon-192.png" />
+    <meta name="twitter:image" content="https://kngstudio.shop/og-image.jpg" />
 
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
@@ -48,7 +53,7 @@
         "alternateName": "KNG studio",
         "description": "Đồ ngủ muslin - ở nhà cũng xinh ✨. Xem mẫu còn hàng, bảng size, giá và đặt hàng ngay. KNG.studio - Đà Nẵng",
         "url": "https://kngstudio.shop/",
-        "image": "https://kngstudio.shop/favicon-192.png",
+        "image": "https://kngstudio.shop/og-image.jpg",
         "logo": "https://kngstudio.shop/favicon-192.png",
         "address": {
           "@type": "PostalAddress",

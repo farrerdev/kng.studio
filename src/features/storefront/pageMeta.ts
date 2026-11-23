@@ -13,7 +13,7 @@ import type { Product, ProductType } from "../../types/catalog";
 const SITE_URL = "https://kngstudio.shop";
 const DEFAULT_PAGE_TITLE = "KNG.studio | Muslin homewear";
 const DEFAULT_PAGE_DESCRIPTION = "Đồ ngủ muslin - ở nhà cũng xinh ✨. Xem mẫu còn hàng, bảng size, giá và đặt hàng ngay. KNG.studio - Đà Nẵng";
-const DEFAULT_PAGE_IMAGE = `${SITE_URL}/favicon-192.png`;
+const DEFAULT_PAGE_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 function createProductPageMeta(product: Product, productTypes: ProductType[], products: Product[]) {
   const productTitle = getProductTitle(product, productTypes);
@@ -69,9 +69,9 @@ export function applyStorefrontPageMeta(product: Product | null, productTypes: P
         description: DEFAULT_PAGE_DESCRIPTION,
         url: `${SITE_URL}/`,
         image: DEFAULT_PAGE_IMAGE,
-        imageAlt: "KNG.studio",
+        imageAlt: "KNG.studio - đồ ngủ muslin, ở nhà cũng xinh",
         type: "website",
-        twitterCard: "summary",
+        twitterCard: "summary_large_image",
       };
 
   document.title = pageMeta.title;

@@ -37,6 +37,7 @@ import { LoadingPanel } from "../shared/components/LoadingPanel";
 import { getSupabaseImageSrc, getSupabaseImageSrcSet } from "../shared/utils/image";
 import { moveItem } from "../shared/utils/reorder";
 import type { Product, ProductImage, ProductPattern, ProductType, SizeId } from "../types/catalog";
+import "../styles/admin.css";
 
 type AdminPageProps = {
   catalogStatus: string;
