@@ -214,8 +214,39 @@ export function fitFabricLines(fabric: FabricRoll, garments: FabricGarment[]): F
   });
 }
 
-/** The message for the seamstress, in the shop's own format: "- Cổ sen tay dài quần dài: 38 bộ, 22 size1, 16 size2 (96)". */
-/** The batch written out in the shop's message format, kept in parts so the Word file can style the fabric lines. */
+// A fabric just added and not filled in yet stays out of the message instead of printing "0m".
+const isFabricPrinted = (fabric: FabricRoll) =>
+  Boolean(fabric.name.trim()) || fabric.meters > 0 || fabric.lines.some((line) => getLineSets(line) > 0);
+// A line is printed once it has a product from the web and at least one set.
+const isLinePrinted = (line: FabricLine, garments: FabricGarment[]) =>
+  Boolean(findGarment(garments, line.productId)) && getLineSets(line) > 0;
+
+/**
+ * Order numbers as printed in the message and the Word file, by fabric or line id: "2" for the second fabric,
+ * "2.3" for its third product. Only what is printed is counted, so the batch page shows the same numbers
+ * the seamstress reads; a fabric or line left out of the message gets none.
+ */
+export function getFabricNumbers(plan: FabricPlan, garments: FabricGarment[]) {
+  const numbers = new Map<string, string>();
+  let fabricNumber = 0;
+  plan.fabrics.forEach((fabric) => {
+    if (!isFabricPrinted(fabric)) return;
+    fabricNumber += 1;
+    numbers.set(fabric.id, String(fabricNumber));
+    let lineNumber = 0;
+    fabric.lines.forEach((line) => {
+      if (!isLinePrinted(line, garments)) return;
+      lineNumber += 1;
+      numbers.set(line.id, `${fabricNumber}.${lineNumber}`);
+    });
+  });
+  return numbers;
+}
+
+/**
+ * The batch written out in the shop's message format, kept in parts so the Word file can style the fabric lines:
+ * "1. 150m cúc ban mai" / "1.1 Cổ sen tay dài quần dài: 38 bộ, 22 size1, 16 size2 (96)".
+ */
 export type FabricPlanText = {
   title: string;
   blocks: { heading: string; lines: string[] }[];
@@ -223,24 +254,22 @@ export type FabricPlanText = {
 };
 
 export function getFabricPlanText(plan: FabricPlan, garments: FabricGarment[]): FabricPlanText {
-  const blocks = plan.fabrics
-    // A fabric just added and not filled in yet stays out of the message instead of printing "0m".
-    .filter((fabric) => fabric.name.trim() || fabric.meters > 0 || fabric.lines.some((line) => getLineSets(line) > 0))
-    .map((fabric) => {
-      const summary = getFabricSummary(fabric, garments);
-      const printed = getPrintedLineMeters(fabric, summary, plan.spreadLeftover);
-      const lines = fabric.lines.flatMap((line, index) => {
-        const garment = findGarment(garments, line.productId);
-        const sizes = FABRIC_SIZE_IDS.filter((sizeId) => line.quantities[sizeId] > 0);
-        if (!garment || sizes.length === 0) return [];
-        const sizeText = sizes.map((sizeId) => `${line.quantities[sizeId]} size${sizeId}`).join(", ");
-        const setsText = sizes.length > 1 ? `${getLineSets(line)} bộ, ` : "";
-        return [`- ${garment.name}: ${setsText}${sizeText} (${formatMeters(printed[index])})`];
-      });
-      if (summary.leftover < -EPSILON) lines.push(`(thiếu ${formatMeters(roundTo(-summary.leftover, 0.1))}m)`);
-      else if (!plan.spreadLeftover && summary.leftover >= 0.1) lines.push(`(dư ${formatMeters(roundTo(summary.leftover, 0.1))}m)`);
-      return { heading: `${formatMeters(fabric.meters)}m ${fabric.name.trim()}`.trim(), lines };
+  const numbers = getFabricNumbers(plan, garments);
+  const blocks = plan.fabrics.filter(isFabricPrinted).map((fabric) => {
+    const summary = getFabricSummary(fabric, garments);
+    const printed = getPrintedLineMeters(fabric, summary, plan.spreadLeftover);
+    const lines = fabric.lines.flatMap((line, index) => {
+      const garment = findGarment(garments, line.productId);
+      if (!garment || !isLinePrinted(line, garments)) return [];
+      const sizes = FABRIC_SIZE_IDS.filter((sizeId) => line.quantities[sizeId] > 0);
+      const sizeText = sizes.map((sizeId) => `${line.quantities[sizeId]} size${sizeId}`).join(", ");
+      const setsText = sizes.length > 1 ? `${getLineSets(line)} bộ, ` : "";
+      return [`${numbers.get(line.id)} ${garment.name}: ${setsText}${sizeText} (${formatMeters(printed[index])})`];
     });
+    if (summary.leftover < -EPSILON) lines.push(`(thiếu ${formatMeters(roundTo(-summary.leftover, 0.1))}m)`);
+    else if (!plan.spreadLeftover && summary.leftover >= 0.1) lines.push(`(dư ${formatMeters(roundTo(summary.leftover, 0.1))}m)`);
+    return { heading: `${numbers.get(fabric.id)}. ${`${formatMeters(fabric.meters)}m ${fabric.name.trim()}`.trim()}`, lines };
+  });
   return { title: plan.title.trim(), blocks, note: plan.note.trim() };
 }
 

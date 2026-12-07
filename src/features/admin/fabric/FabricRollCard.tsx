@@ -21,6 +21,8 @@ export type FabricGarmentGroup = {
 
 type FabricRollCardProps = {
   fabric: FabricRoll;
+  /** Order numbers as printed in the message, by fabric or line id (see getFabricNumbers). */
+  numbers: Map<string, string>;
   garments: FabricGarment[];
   hiddenProductIds: Set<string>;
   onChange: (recipe: (fabric: FabricRoll) => FabricRoll) => void;
@@ -38,6 +40,7 @@ export const getFabricLabel = (fabric: FabricRoll) => fabric.name.trim() || "v�
 
 export function FabricRollCard({
   fabric,
+  numbers,
   garments,
   hiddenProductIds,
   onChange,
@@ -52,6 +55,7 @@ export function FabricRollCard({
   const usedPercent = fabric.meters > 0 ? Math.min(100, (summary.used / fabric.meters) * 100) : summary.used > 0 ? 100 : 0;
   const leftoverOptions = summary.sets > 0 && !isShort ? getLeftoverOptions(fabric, garments, summary.leftover) : [];
   const label = getFabricLabel(fabric);
+  const fabricNumber = numbers.get(fabric.id);
 
   const updateLine = (lineId: string, recipe: (line: FabricLine) => FabricLine) =>
     onChange((item) => ({ ...item, lines: item.lines.map((line) => (line.id === lineId ? recipe(line) : line)) }));
@@ -61,6 +65,12 @@ export function FabricRollCard({
   return (
     <article className={`admin-card fabric-roll${isShort ? " is-short" : ""}`}>
       <div className="fabric-roll-head">
+        <span
+          className={fabricNumber ? "fabric-roll-number" : "fabric-roll-number is-empty"}
+          title={fabricNumber ? `Vải ${fabricNumber} trong tin nhắn` : "Chưa có trong tin nhắn: nhập tên vải hoặc số mét"}
+        >
+          {fabricNumber ? `${fabricNumber}.` : "–"}
+        </span>
         <input
           id={`fabric-name-${fabric.id}`}
           className="fabric-roll-name"
@@ -95,16 +105,21 @@ export function FabricRollCard({
       <ul className="fabric-lines">
         {fabric.lines.map((line, lineIndex) => {
           const garment = garments.find((item) => item.id === line.productId);
+          const lineNumber = numbers.get(line.id);
           return (
             <li key={line.id}>
               <button
                 type="button"
                 className={garment ? "fabric-product-button" : "fabric-product-button is-empty"}
                 aria-haspopup="dialog"
-                aria-label={garment ? `Sản phẩm: ${garment.name}. Bấm để đổi` : "Chọn sản phẩm"}
+                aria-label={garment ? `Sản phẩm${lineNumber ? ` ${lineNumber}` : ""}: ${garment.name}. Bấm để đổi` : "Chọn sản phẩm"}
                 onClick={(event) => onPickProduct(line.id, event.currentTarget)}
               >
-                <span>
+                {/* Kept even when empty, so product names line up; a line gets its number once it has sets. */}
+                <span className="fabric-line-number" aria-hidden="true">
+                  {lineNumber}
+                </span>
+                <span className="fabric-product-name">
                   {garment
                     ? `${garment.name}${hiddenProductIds.has(garment.id) ? " (đang ẩn)" : ""}`
                     : line.productId

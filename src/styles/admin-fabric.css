@@ -376,9 +376,21 @@
 
 .fabric-roll-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px 36px;
+  grid-template-columns: auto minmax(0, 1fr) 92px 36px;
   align-items: center;
   gap: 6px;
+}
+
+/* Order numbers, the same ones the message and the Word file print: "2." for a fabric, "2.3" for its products. */
+.fabric-roll-number {
+  min-width: 2ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fabric-roll-number.is-empty {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .fabric-page .fabric-roll-name {
@@ -441,11 +453,11 @@
   border-top: 1px solid var(--line);
 }
 
-/* Phone: product, metres and remove on one row, the two size steppers under it. */
+/* Phone: product and remove on one row; the two size steppers with the line's metres and sets under it. */
 .fabric-lines li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 36px;
-  grid-template-areas: "product total remove" "sizes sizes sizes";
+  grid-template-areas: "product product remove" "sizes total total";
   align-items: center;
   gap: 6px 8px;
   padding: 8px 0;
@@ -475,7 +487,16 @@
   cursor: pointer;
 }
 
-.fabric-product-button > span {
+.fabric-line-number {
+  flex: none;
+  min-width: 3ch;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.fabric-product-button > .fabric-product-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -557,6 +578,29 @@
 .fabric-line-total strong {
   color: var(--ink);
   font-size: 0.9rem;
+}
+
+/* Phone: slimmer steppers so both sizes and the metres fit on one row down to 360px-wide screens. */
+@container (max-width: 599px) {
+  .fabric-line-sizes {
+    gap: 6px 8px;
+  }
+
+  .fabric-stepper {
+    gap: 4px;
+  }
+
+  .fabric-stepper > div {
+    grid-template-columns: 32px 38px 32px;
+  }
+
+  .fabric-page .fabric-stepper .icon-button {
+    width: 32px;
+  }
+
+  .fabric-line-total {
+    min-width: 0;
+  }
 }
 
 @container (min-width: 600px) {

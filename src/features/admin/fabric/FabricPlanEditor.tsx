@@ -10,6 +10,7 @@ import {
   fitFabricLines,
   formatMeters,
   getBatchTotals,
+  getFabricNumbers,
   getFabricSummary,
   getTypesMissingMeters,
   roundTo,
@@ -65,6 +66,7 @@ export function FabricPlanEditor({
   const messageRef = useRef<HTMLPreElement>(null);
 
   const message = useMemo(() => createFabricPlanMessage(plan, garments), [plan, garments]);
+  const numbers = useMemo(() => getFabricNumbers(plan, garments), [plan, garments]);
   useEffect(() => setCopyState("idle"), [message]);
 
   const missingTypes = getTypesMissingMeters(plan, garments);
@@ -195,6 +197,7 @@ export function FabricPlanEditor({
               <FabricRollCard
                 key={fabric.id}
                 fabric={fabric}
+                numbers={numbers}
                 garments={garments}
                 hiddenProductIds={hiddenProductIds}
                 onChange={(recipe) => updateFabric(fabric.id, recipe)}
