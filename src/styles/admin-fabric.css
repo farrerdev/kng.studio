@@ -1,0 +1,1108 @@
+/* Admin "Tính vải": a side-menu page (no tab bar) with the rates row and the batch list. A batch, and the
+   rates, open over it as a full-screen detail page like a product (wider sheet: fabrics left, preview right).
+   Same black-on-white, square-cornered language as the rest of admin, kept dense. */
+
+.fabric-page {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 80px;
+}
+
+.fabric-page .admin-card {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+}
+
+.fabric-page h3 {
+  margin: 0;
+}
+
+.fabric-page .admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fabric-page .admin-button.small {
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.fabric-page .icon-button {
+  width: 36px;
+  min-height: 36px;
+  flex: none;
+}
+
+.fabric-page input:not([type="checkbox"]),
+.fabric-page select,
+.fabric-page textarea {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+@media (pointer: fine) {
+  .fabric-page input:not([type="checkbox"]),
+  .fabric-page select,
+  .fabric-page textarea {
+    font-size: 0.92rem;
+  }
+}
+
+.fabric-page input:focus-visible,
+.fabric-page select:focus-visible,
+.fabric-page textarea:focus-visible {
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
+}
+
+.fabric-page select {
+  padding-right: 26px;
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 11px center / 5px 5px no-repeat,
+    #ffffff;
+  text-overflow: ellipsis;
+}
+
+.fabric-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.fabric-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.fabric-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fabric-unit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fabric-unit > span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.fabric-unit input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page head: title and save status */
+.fabric-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+}
+
+.fabric-page-head h2,
+.fabric-detail-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+/* Rates row on top of the list */
+.fabric-page .fabric-rates-row {
+  grid-template-columns: minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.fabric-rates-row:hover {
+  border-color: var(--ink);
+}
+
+.fabric-rates-row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.fabric-rates-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fabric-rates-row-text strong {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.fabric-rates-row-text .fabric-muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .fabric-page .fabric-rates-row {
+    grid-template-columns: minmax(0, 1fr) 18px;
+  }
+
+  .fabric-rates-row .fabric-plan-flag {
+    grid-row: 2;
+  }
+}
+
+/* Detail page (a batch or the rates): the admin product overlay with a wider sheet */
+.fabric-detail .admin-detail-topbar {
+  padding-inline: max(16px, calc((100% - 1560px) / 2));
+}
+
+.fabric-detail .admin-detail-sheet {
+  width: min(1560px, calc(100% - 32px));
+}
+
+.fabric-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .fabric-detail .admin-detail-sheet,
+  .fabric-save-error {
+    width: calc(100% - 24px);
+  }
+
+  .fabric-detail-actions {
+    gap: 6px;
+  }
+
+  .fabric-detail .admin-detail-topbar {
+    padding-inline: 12px;
+  }
+}
+
+.fabric-state {
+  max-width: 560px;
+}
+
+/* Save failed: shown under the detail page's top bar */
+.fabric-save-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(1560px, calc(100% - 32px));
+  margin: 10px auto 0;
+  padding: 6px 10px;
+  border: 1px solid #b00020;
+  background: #fff7f7;
+  color: #b00020;
+  font-size: 0.82rem;
+}
+
+.fabric-spin {
+  animation: fabric-spin 900ms linear infinite;
+}
+
+@keyframes fabric-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Summary */
+.fabric-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.fabric-figures div {
+  display: grid;
+  padding: 5px 8px;
+  background: #ffffff;
+}
+
+.fabric-figures dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fabric-figures dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fabric-soft-note {
+  margin: 0;
+  padding: 6px 10px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.fabric-warning {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #b00020;
+  background: #fff7f7;
+  color: #b00020;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Batch totals (folds away) */
+.fabric-batch-totals summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fabric-batch-totals summary::-webkit-details-marker {
+  display: none;
+}
+
+.fabric-batch-totals summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 3px;
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.fabric-batch-totals[open] summary::after {
+  margin-bottom: -3px;
+  transform: rotate(-135deg);
+}
+
+.fabric-batch-totals summary h3 {
+  flex: 1;
+}
+
+.fabric-table-wrap {
+  overflow-x: auto;
+}
+
+.fabric-totals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.fabric-totals th,
+.fabric-totals td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fabric-totals th:first-child,
+.fabric-totals td:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.fabric-totals th {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fabric-totals tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+/* Fabric rolls */
+.fabric-rolls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+.fabric-rolls > :not(.fabric-roll) {
+  grid-column: 1 / -1;
+}
+
+.fabric-roll {
+  container-type: inline-size;
+}
+
+.fabric-roll-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 36px;
+  align-items: center;
+  gap: 6px;
+}
+
+.fabric-page .fabric-roll-name {
+  font-weight: 650;
+}
+
+.fabric-meter-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fabric-meter-text strong {
+  color: var(--ink);
+}
+
+/* Using a bit more than the roll is often fine (rates are estimates): noted in grey, not flagged as an error. */
+.fabric-meter-text .is-short {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.fabric-meter {
+  flex: 1 1 60px;
+  height: 4px;
+  background: var(--soft);
+}
+
+.fabric-meter span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 220ms ease;
+}
+
+.fabric-roll.is-short .fabric-meter span {
+  background: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fabric-meter span {
+    transition: none;
+  }
+
+  .fabric-spin {
+    animation: none;
+  }
+}
+
+.fabric-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+/* Phone: product, metres and remove on one row, the two size steppers under it. */
+.fabric-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 36px;
+  grid-template-areas: "product total remove" "sizes sizes sizes";
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fabric-product-button { grid-area: product; }
+.fabric-line-sizes { grid-area: sizes; }
+.fabric-line-total { grid-area: total; }
+.fabric-lines li > .icon-button { grid-area: remove; }
+
+/* Product of a line: looks like a field, opens the product picker. Name on the left, chevron on the right. */
+.fabric-product-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fabric-product-button > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fabric-product-button > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.fabric-product-button:hover {
+  border-color: var(--ink);
+}
+
+.fabric-product-button:focus-visible {
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
+}
+
+.fabric-product-button.is-empty {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.fabric-line-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.fabric-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fabric-stepper > span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.fabric-stepper > div {
+  display: grid;
+  grid-template-columns: 34px 44px 34px;
+}
+
+.fabric-page .fabric-stepper .icon-button {
+  width: 34px;
+  min-height: 34px;
+}
+
+.fabric-page .fabric-stepper input {
+  min-height: 34px;
+  padding: 0 2px;
+  border-color: var(--ink);
+  border-right: 0;
+  border-left: 0;
+  text-align: center;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.fabric-line-total {
+  display: grid;
+  justify-items: end;
+  min-width: 48px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fabric-line-total strong {
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+@container (min-width: 600px) {
+  .fabric-lines li {
+    grid-template-columns: minmax(0, 1fr) auto 56px 36px;
+    grid-template-areas: "product sizes total remove";
+    padding: 6px 0;
+  }
+
+  .fabric-line-sizes {
+    flex-wrap: nowrap;
+  }
+}
+
+.fabric-hints {
+  display: grid;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--soft);
+  font-size: 0.8rem;
+}
+
+.fabric-hints > span {
+  color: var(--muted);
+}
+
+.fabric-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.fabric-hint > div {
+  display: flex;
+  gap: 4px;
+}
+
+.fabric-page .fabric-hint .admin-button {
+  min-height: 28px;
+  padding: 0 8px;
+  background: #ffffff;
+  font-size: 0.72rem;
+}
+
+.fabric-roll-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fabric-page .fabric-add {
+  width: 100%;
+  border-style: dashed;
+}
+
+/* Message */
+.fabric-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fabric-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.fabric-page textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+/* Grows with its text instead of scrolling (height set by AutoGrowTextarea). */
+.fabric-page .fabric-autogrow {
+  resize: none;
+  overflow: hidden;
+}
+
+/* Batch list */
+.fabric-section-head h3 {
+  margin: 0 0 2px;
+}
+
+.fabric-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.fabric-plans {
+  display: grid;
+  gap: 10px;
+}
+
+.fabric-plan-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  background: #ffffff;
+}
+
+.fabric-plan-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 96px auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fabric-plan-list li:last-child {
+  border-bottom: 0;
+}
+
+.fabric-plan-list li:hover {
+  background: var(--soft);
+}
+
+.fabric-plan-open {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fabric-plan-open strong {
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fabric-plan-open .fabric-muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fabric-plan-open:hover strong,
+.fabric-plan-open:focus-visible strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fabric-plan-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.fabric-plan-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 8px;
+  margin: 0;
+}
+
+.fabric-plan-stats div {
+  display: grid;
+}
+
+.fabric-plan-stats dt {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fabric-plan-stats dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fabric-plan-flag {
+  justify-self: start;
+  padding: 2px 6px;
+  border: 1px solid #b00020;
+  color: #b00020;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fabric-plan-flag.is-soft {
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.fabric-plan-actions {
+  display: flex;
+  gap: 4px;
+}
+
+@media (max-width: 760px) {
+  .fabric-plan-list li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "open open open" "stats flag actions";
+    padding: 8px;
+  }
+
+  .fabric-plan-open { grid-area: open; }
+  .fabric-plan-stats { grid-area: stats; grid-template-columns: repeat(3, auto); gap: 14px; }
+  .fabric-plan-flag { grid-area: flag; }
+  .fabric-plan-list li > span:empty { display: none; }
+  .fabric-plan-actions { grid-area: actions; }
+}
+
+/* Rates: one block per product type, and every piece of it on its own row: the type with its metres,
+   then one row per product (short name + message name). Kept to a readable width on big screens. */
+.fabric-rates {
+  display: grid;
+  gap: 10px;
+  max-width: 960px;
+}
+
+.fabric-rate-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.fabric-page .fabric-rate-card {
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.fabric-rate-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+
+.fabric-rate-head label {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.fabric-page .fabric-rate-head .is-empty input {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+
+.fabric-rate-names {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fabric-rate-names label {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+}
+
+.fabric-rate-names label > span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .fabric-rate-names label {
+    grid-template-columns: minmax(0, 92px) minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* One batch: back + title on top, fabrics on the left, message preview pinned on the right */
+.fabric-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.fabric-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fabric-page .fabric-editor-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.fabric-editor-body {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+.fabric-editor-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fabric-main-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.fabric-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.fabric-missing.is-done {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  font-size: 0.8rem;
+}
+
+.fabric-missing label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.fabric-missing .fabric-unit input {
+  width: 72px;
+  min-height: 30px;
+}
+
+.fabric-missing > .icon-button {
+  margin-left: auto;
+  border-color: transparent;
+  background: transparent;
+}
+
+.fabric-preview-message {
+  min-height: 140px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.fabric-preview .fabric-batch-totals {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 1000px) {
+  .fabric-editor-body {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 440px);
+  }
+
+  /* The preview stays in view while the fabrics scroll; it scrolls on its own when it is taller than the window. */
+  .fabric-preview {
+    position: sticky;
+    top: 66px;
+    max-height: calc(100vh - 78px);
+    overflow-y: auto;
+  }
+}
+
+/* Product picker popup (admin popup look: centred on desktop, bottom sheet on phones) */
+.fabric-picker .admin-pattern-popup-panel {
+  width: min(560px, 100%);
+  max-height: min(100%, 720px);
+}
+
+.fabric-picker .admin-pattern-popup-panel:focus {
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .fabric-picker .admin-pattern-popup-panel {
+    max-height: 88dvh;
+  }
+}
+
+.fabric-picker-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+}
+
+/* The picker lives outside .fabric-page (portal), so its field carries its own look. */
+.fabric-picker-search input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+@media (pointer: fine) {
+  .fabric-picker-search input {
+    font-size: 0.92rem;
+  }
+}
+
+.fabric-picker-search input:focus-visible {
+  border-color: var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
+}
+
+.fabric-picker-empty {
+  padding: 16px 12px;
+}
+
+.fabric-picker-group h4 {
+  position: sticky;
+  top: 59px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fabric-picker-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fabric-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fabric-picker-item > span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.fabric-picker-item > small {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.fabric-picker-item:hover,
+.fabric-picker-item:focus-visible {
+  background: var(--soft);
+  outline: none;
+}
+
+.fabric-picker-item.is-selected {
+  font-weight: 650;
+}
+
+/* Undo bar */
+.fabric-undo {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  /* Above the detail page (admin overlays sit at 80-90). */
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 12px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.84rem;
+  transform: translateX(-50%);
+}
+
+.fabric-undo > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fabric-undo .admin-button,
+.fabric-undo .icon-button {
+  flex: none;
+  border-color: #ffffff;
+}

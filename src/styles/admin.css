@@ -2274,7 +2274,11 @@
   width: auto;
 }
 
-/* Admin tabs: one fixed place to switch between Thống kê / Sản phẩm / Tạo đơn. */
+/* Admin tabs: one fixed place to switch between Thống kê / Sản phẩm / Tạo đơn (tools such as Tính vải live in the side menu). */
+.admin-tabs[hidden] {
+  display: none;
+}
+
 .admin-tabs {
   position: sticky;
   top: 72px;
@@ -3031,4 +3035,124 @@
   to {
     opacity: 1;
   }
+}
+
+/* Side menu: every admin screen (main tabs + tools like Tính vải), opened from the topbar's menu button. */
+.admin-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-sidebar-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+
+.admin-sidebar-layer[hidden] {
+  display: none;
+}
+
+.admin-sidebar-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(17, 17, 17, 0.4);
+  cursor: pointer;
+}
+
+.admin-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(280px, 84vw);
+  padding: 12px max(12px, env(safe-area-inset-left, 0px)) 12px 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: #ffffff;
+  animation: admin-sidebar-in 180ms ease-out;
+}
+
+@keyframes admin-sidebar-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar {
+    animation: none;
+  }
+}
+
+.admin-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 0 6px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+}
+
+.admin-sidebar-group {
+  display: grid;
+  gap: 2px;
+  padding: 4px 0;
+}
+
+.admin-sidebar-group + .admin-sidebar-group {
+  border-top: 1px solid var(--line);
+}
+
+.admin-sidebar-label {
+  padding: 6px 10px 2px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.admin-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.admin-sidebar-item:hover:not(:disabled),
+.admin-sidebar-item:focus-visible {
+  background: var(--soft);
+}
+
+.admin-sidebar-item.active {
+  border-left-color: var(--ink);
+  background: var(--soft);
+}
+
+.admin-sidebar-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.admin-sidebar-item .admin-tab-badge {
+  margin-left: auto;
 }

@@ -1,5 +1,5 @@
-import { ArrowUpDown, BarChart3, ClipboardList, Eye, LogOut, RotateCcw, Save, ShoppingBag, X } from "lucide-react";
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
+import { ArrowUpDown, BarChart3, ClipboardList, Eye, LogOut, Menu, RotateCcw, Save, Scissors, ShoppingBag, X } from "lucide-react";
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_SCREEN_PATHS, type AdminScreen, getAdminProductTypeSlugFromPath, getAdminScreenFromPath } from "./routes";
 import {
   fetchStorefrontStats,
@@ -14,7 +14,9 @@ import {
 } from "../features/analytics/statsFilters";
 import { AdminOrderCreator } from "../features/admin/components/AdminOrderCreator";
 import { AdminProductManager } from "../features/admin/components/AdminProductManager";
+import { AdminSidebar, type AdminNavItem } from "../features/admin/components/AdminSidebar";
 import { AdminStatsDashboard } from "../features/admin/components/AdminStatsDashboard";
+import { FabricPlanner } from "../features/admin/fabric/FabricPlanner";
 import { getProductTitle, getProductTypeSlug } from "../features/catalog/catalogUtils";
 import type { CartItem } from "../features/storefront/cart/cartTypes";
 import { IMAGE_WIDTHS } from "../features/storefront/storefrontConstants";
@@ -133,6 +135,8 @@ export default function AdminPage({
   const [selectedAdminProductTypeId, setSelectedAdminProductTypeId] = useState<string | null>(null);
   const [adminProductTypeSlug, setAdminProductTypeSlug] = useState<string | null>(() => getAdminProductTypeSlugFromPath());
   const [adminScreen, setAdminScreen] = useState<AdminScreen>(() => getAdminScreenFromPath());
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
   const [statsFilter, setStatsFilter] = useState<StorefrontStatsFilter>(DEFAULT_STOREFRONT_STATS_FILTER);
   const [adminOrderItems, setAdminOrderItems] = useState<CartItem[]>(() => loadAdminOrderDraft());
   const adminOrderQuantity = adminOrderItems.reduce((total, item) => total + item.quantity, 0);
@@ -304,6 +308,12 @@ export default function AdminPage({
 
   const goToAdminScreen = (screen: AdminScreen) => {
     if (screen === adminScreen && !(screen === "catalog" && adminProductTypeSlug)) {
+      // Inside "Tính vải" (a batch or the rates): the menu item leads back to its batch list.
+      if (screen === "fabric" && window.location.pathname !== ADMIN_SCREEN_PATHS.fabric) {
+        window.history.pushState(null, "", ADMIN_SCREEN_PATHS.fabric);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+        return;
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -1192,10 +1202,32 @@ export default function AdminPage({
     );
   }
 
+  // Main tabs sit in the tab bar; less used tools ("Tính vải") only in the side menu, which lists everything.
+  const adminNavItems: AdminNavItem<AdminScreen>[] = [
+    { screen: "stats", label: "Thống kê", icon: <BarChart3 size={17} aria-hidden="true" />, main: true },
+    { screen: "catalog", label: "Sản phẩm", icon: <ShoppingBag size={17} aria-hidden="true" />, main: true },
+    { screen: "order", label: "Tạo đơn", icon: <ClipboardList size={17} aria-hidden="true" />, main: true, badge: adminOrderQuantity },
+    { screen: "fabric", label: "Tính vải", icon: <Scissors size={17} aria-hidden="true" />, main: false },
+  ];
+  const isAdminScreenDisabled = (screen: AdminScreen) => isBusy || (isHomeSorting && screen !== "catalog");
+
   return (
     <main className="admin-shell">
       <header className="admin-topbar">
-        <h1>KNG.studio admin</h1>
+        <div className="admin-topbar-title">
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Mở menu"
+            title="Menu"
+            aria-expanded={isSidebarOpen}
+            aria-controls="admin-sidebar"
+            onClick={() => setIsSidebarOpen(true)}
+          >
+            <Menu size={18} aria-hidden="true" />
+          </button>
+          <h1>KNG.studio admin</h1>
+        </div>
         <div className="admin-toolbar">
           <div className="admin-actions admin-actions-main">
             <a className="icon-button" href="/" aria-label="Xem site" title="Xem site">
@@ -1218,20 +1250,24 @@ export default function AdminPage({
         </div>
       </header>
 
-      <nav className="admin-tabs" aria-label="Khu vực quản trị">
-        {(
-          [
-            { screen: "stats", label: "Thống kê", icon: <BarChart3 size={17} aria-hidden="true" /> },
-            { screen: "catalog", label: "Sản phẩm", icon: <ShoppingBag size={17} aria-hidden="true" /> },
-            { screen: "order", label: "Tạo đơn", icon: <ClipboardList size={17} aria-hidden="true" /> },
-          ] as const
-        ).map((tab) => (
+      <AdminSidebar
+        isOpen={isSidebarOpen}
+        items={adminNavItems}
+        activeScreen={adminScreen}
+        isItemDisabled={isAdminScreenDisabled}
+        onNavigate={goToAdminScreen}
+        onClose={closeSidebar}
+      />
+
+      {/* "Tính vải" is a side-menu tool with its own wide page, so the three main tabs step aside there. */}
+      <nav className="admin-tabs" aria-label="Khu vực quản trị" hidden={adminScreen === "fabric"}>
+        {adminNavItems.filter((item) => item.main).map((tab) => (
           <button
             key={tab.screen}
             type="button"
             className={adminScreen === tab.screen ? "admin-tab active" : "admin-tab"}
             aria-current={adminScreen === tab.screen ? "page" : undefined}
-            disabled={isBusy || (isHomeSorting && tab.screen !== "catalog")}
+            disabled={isAdminScreenDisabled(tab.screen)}
             onClick={() => goToAdminScreen(tab.screen)}
           >
             {tab.icon}
@@ -1255,6 +1291,8 @@ export default function AdminPage({
           products={products}
           productTypes={productTypes}
         />
+      ) : adminScreen === "fabric" ? (
+        <FabricPlanner products={products} productTypes={productTypes} />
       ) : adminScreen === "stats" ? (
         <AdminStatsDashboard
           events={storefrontEvents}

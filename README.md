@@ -41,6 +41,11 @@ For product recommendations ranked by recent interactions, run
 `supabase/migrations/202611050001_storefront_product_popularity.sql` in the Supabase SQL editor.
 Until then the storefront falls back to ranking without popularity.
 
+For the fabric planner (**Tính vải** in the `/admin` side menu), run
+`supabase/migrations/202612070001_fabric_planner.sql` in the Supabase SQL editor. It adds metres per set
+for each product type, the product names used in the sewing message, and the sewing batches. Until then
+the planner keeps its data in the browser only.
+
 ```bash
 npm run build
 ```
