@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
-import { Minus, Plus } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { GripVertical, Minus, Plus } from "lucide-react";
 import { formatMeters, parseDecimal } from "./fabricPlan";
+
+/** Grip to drag a fabric or a product line into another place (arrow keys move it too); the order is what the message prints. */
+export function DragHandle({ label, handleProps }: { label: string; handleProps: HTMLAttributes<HTMLElement> }) {
+  return (
+    <button type="button" className="fabric-drag" aria-label={`Kéo để đổi chỗ ${label} (hoặc phím mũi tên lên/xuống)`} title="Kéo để đổi chỗ" {...handleProps}>
+      <GripVertical size={16} aria-hidden="true" />
+    </button>
+  );
+}
 
 /** Textarea that grows with its text (at least `minRows` lines), so a long note is shown whole instead of scrolling. */
 export function AutoGrowTextarea({

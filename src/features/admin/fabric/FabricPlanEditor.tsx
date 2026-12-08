@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Check, Copy, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { sizeOptions } from "../../../data/mockCatalog";
 import { copyTextToClipboard } from "../../../shared/utils/clipboard";
 import { AutoGrowTextarea, NumberInput } from "./FabricInputs";
@@ -7,12 +7,16 @@ import {
   createFabricLine,
   createFabricPlanMessage,
   createFabricRoll,
+  FABRIC_GAP_LIMIT,
   fitFabricLines,
   formatMeters,
   getBatchTotals,
+  formatFabricGap,
+  getFabricGap,
   getFabricNumbers,
   getFabricSummary,
   getTypesMissingMeters,
+  moveItem,
   roundTo,
   type FabricGarment,
   type FabricPlan,
@@ -20,6 +24,7 @@ import {
   type FabricSettings,
 } from "./fabricPlan";
 import { FabricProductPicker } from "./FabricProductPicker";
+import { useDragReorder } from "./useDragReorder";
 import { FabricRollCard, getFabricLabel, type FabricGarmentGroup } from "./FabricRollCard";
 
 /** Which line the product picker is choosing for (`lineId` null = a new line), and where focus goes back after. */
@@ -36,7 +41,25 @@ type FabricPlanEditorProps = {
   onDelete: () => void;
 };
 
-const SHORT_EPSILON = 0.005;
+
+// "S1/S2" column: size 1 sets for every size 2 set, one decimal (97 and 57 → 1.7). No size 2 → "–".
+const getSizeRatio = (quantities: Record<string, number>) =>
+  (quantities["2"] || 0) > 0 ? (quantities["1"] || 0) / quantities["2"] : (quantities["1"] || 0) > 0 ? Infinity : 0;
+const formatSizeRatio = (quantities: Record<string, number>) => {
+  const ratio = getSizeRatio(quantities);
+  return Number.isFinite(ratio) && ratio > 0 ? (Math.round(ratio * 10) / 10).toFixed(1) : "–";
+};
+
+/** Column the "Tổng theo sản phẩm" table is sorted by; null keeps catalog order. */
+type TotalsSortKey = "name" | "1" | "2" | "sets" | "ratio";
+type TotalsSort = { key: TotalsSortKey; direction: "asc" | "desc" } | null;
+
+// Each click on a header: name A→Z (numbers biggest first), then the other way, then back to catalog order.
+function nextTotalsSort(current: TotalsSort, key: TotalsSortKey): TotalsSort {
+  const first = key === "name" ? "asc" : "desc";
+  if (current?.key !== key) return { key, direction: first };
+  return current.direction === first ? { key, direction: first === "asc" ? "desc" : "asc" } : null;
+}
 
 function selectText(element: HTMLElement | null) {
   if (!element) return;
@@ -63,6 +86,20 @@ export function FabricPlanEditor({
   // Types asked for metres stay listed until closed, so the field does not vanish after the first digit.
   const [askedTypeIds, setAskedTypeIds] = useState<string[]>([]);
   const [picker, setPicker] = useState<PickerTarget | null>(null);
+  const [totalsSort, setTotalsSort] = useState<TotalsSort>(null);
+  // Fabrics move within the batch ("fabrics"), product lines within their fabric ("lines:<fabricId>").
+  const reorder = useDragReorder((group, from, to) =>
+    onChangePlan((current) =>
+      group === "fabrics"
+        ? { ...current, fabrics: moveItem(current.fabrics, from, to) }
+        : {
+            ...current,
+            fabrics: current.fabrics.map((fabric) =>
+              group === `lines:${fabric.id}` ? { ...fabric, lines: moveItem(fabric.lines, from, to) } : fabric,
+            ),
+          },
+    ),
+  );
   const messageRef = useRef<HTMLPreElement>(null);
 
   const message = useMemo(() => createFabricPlanMessage(plan, garments), [plan, garments]);
@@ -94,8 +131,36 @@ export function FabricPlanEditor({
   const totalSets = summaries.reduce((sum, summary) => sum + summary.sets, 0);
   // Spare metres across fabrics; a fabric that runs short is called out in the warning, not netted off here.
   const totalLeftover = summaries.reduce((sum, summary) => sum + Math.max(0, summary.leftover), 0);
-  const shortFabrics = plan.fabrics.filter((_, index) => summaries[index].leftover < -SHORT_EPSILON);
+  // Only a shortage over 2m is a warning; smaller gaps show in grey on the fabric's own card.
+  const gapWarnings = plan.fabrics.flatMap((fabric, index) => {
+    const gap = getFabricGap(summaries[index]);
+    return gap?.isWarning ? [`${numbers.get(fabric.id) ?? ""}. ${getFabricLabel(fabric)} (${formatFabricGap(gap)})`.replace(/^\. /, "")] : [];
+  });
   const batchTotals = getBatchTotals(plan, garments);
+  const sortedTotals = totalsSort
+    ? [...batchTotals].sort((a, b) => {
+        const order =
+          totalsSort.key === "name"
+            ? a.garment.name.localeCompare(b.garment.name, "vi")
+            : totalsSort.key === "sets"
+              ? a.sets - b.sets
+              : totalsSort.key === "ratio"
+                ? getSizeRatio(a.quantities) - getSizeRatio(b.quantities) || 0
+              : a.quantities[totalsSort.key] - b.quantities[totalsSort.key];
+        return totalsSort.direction === "asc" ? order : -order;
+      })
+    : batchTotals;
+  const renderTotalsHeader = (key: TotalsSortKey, label: string) => {
+    const active = totalsSort?.key === key ? totalsSort.direction : null;
+    return (
+      <th aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : "none"}>
+        <button type="button" className="fabric-sort" onClick={() => setTotalsSort((current) => nextTotalsSort(current, key))}>
+          {label}
+          {active === "asc" ? <ArrowUp size={11} aria-hidden /> : active === "desc" ? <ArrowDown size={11} aria-hidden /> : null}
+        </button>
+      </th>
+    );
+  };
 
   const updateFabric = (fabricId: string, recipe: (fabric: FabricRoll) => FabricRoll, undoMessage?: string) =>
     onChangePlan((current) => ({ ...current, fabrics: current.fabrics.map((fabric) => (fabric.id === fabricId ? recipe(fabric) : fabric)) }), undoMessage);
@@ -193,7 +258,7 @@ export function FabricPlanEditor({
 
           <div className="fabric-rolls">
             {plan.fabrics.length === 0 ? <p className="admin-card fabric-muted">Chưa có vải nào trong đợt này.</p> : null}
-            {plan.fabrics.map((fabric) => (
+            {plan.fabrics.map((fabric, fabricIndex) => (
               <FabricRollCard
                 key={fabric.id}
                 fabric={fabric}
@@ -205,6 +270,9 @@ export function FabricPlanEditor({
                 onRemove={() =>
                   onChangePlan((current) => ({ ...current, fabrics: current.fabrics.filter((item) => item.id !== fabric.id) }), `Đã xoá ${getFabricLabel(fabric)}`)
                 }
+                reorder={reorder}
+                fabricIndex={fabricIndex}
+                fabricCount={plan.fabrics.length}
                 onFit={() => updateFabric(fabric.id, (item) => ({ ...item, lines: fitFabricLines(item, garments) }), `Đã chia vừa khít ${getFabricLabel(fabric)}`)}
                 onRemoveLine={(lineId) =>
                   updateFabric(fabric.id, (item) => ({ ...item, lines: item.lines.filter((line) => line.id !== lineId) }), `Đã xoá 1 dòng của ${getFabricLabel(fabric)}`)
@@ -250,9 +318,9 @@ export function FabricPlanEditor({
               <dd>{totalSets}</dd>
             </div>
           </dl>
-          {shortFabrics.length > 0 ? (
-            <p className="fabric-soft-note" role="status">
-              Thiếu vải: {shortFabrics.map(getFabricLabel).join(", ")}. Bớt số bộ hoặc bấm "Vừa khít".
+          {gapWarnings.length > 0 ? (
+            <p className="fabric-warning" role="status">
+              Thiếu hơn {FABRIC_GAP_LIMIT}m: {gapWarnings.join(", ")}. Sửa số bộ hoặc bấm "Vừa khít".
             </p>
           ) : null}
           <pre ref={messageRef} className="fabric-preview-message">
@@ -263,7 +331,7 @@ export function FabricPlanEditor({
               Không copy tự động được, tin nhắn đã được bôi đen, hãy copy thủ công.
             </p>
           ) : null}
-          <label className="fabric-check" title="Số mét trong ngoặc cộng lại bằng cả cây vải; tắt để in đúng số cần và ghi phần dư riêng.">
+          <label className="fabric-check" title="Số mét trong ngoặc cộng lại bằng cả cây vải; tắt để in đúng số cần. Dư hoặc thiếu trên 2m ghi cạnh tên vải.">
             <input
               type="checkbox"
               checked={plan.spreadLeftover}
@@ -288,21 +356,23 @@ export function FabricPlanEditor({
                 <table className="fabric-totals">
                   <thead>
                     <tr>
-                      <th>Sản phẩm</th>
+                      {renderTotalsHeader("name", "Sản phẩm")}
                       {sizeOptions.map((size) => (
-                        <th key={size.id}>S{size.id}</th>
+                        <Fragment key={size.id}>{renderTotalsHeader(size.id as TotalsSortKey, `S${size.id}`)}</Fragment>
                       ))}
-                      <th>Bộ</th>
+                      {renderTotalsHeader("sets", "Bộ")}
+                      {renderTotalsHeader("ratio", "S1/S2")}
                     </tr>
                   </thead>
                   <tbody>
-                    {batchTotals.map((row) => (
+                    {sortedTotals.map((row) => (
                       <tr key={row.garment.id}>
                         <td>{row.garment.name}</td>
                         {sizeOptions.map((size) => (
                           <td key={size.id}>{row.quantities[size.id]}</td>
                         ))}
                         <td>{row.sets}</td>
+                        <td className="fabric-muted">{formatSizeRatio(row.quantities)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -313,6 +383,12 @@ export function FabricPlanEditor({
                         <td key={size.id}>{batchTotals.reduce((sum, row) => sum + row.quantities[size.id], 0)}</td>
                       ))}
                       <td>{batchTotals.reduce((sum, row) => sum + row.sets, 0)}</td>
+                      <td>
+                        {formatSizeRatio({
+                          "1": batchTotals.reduce((sum, row) => sum + row.quantities["1"], 0),
+                          "2": batchTotals.reduce((sum, row) => sum + row.quantities["2"], 0),
+                        })}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>

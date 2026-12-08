@@ -1,5 +1,5 @@
 import { Copy, FileDown, FilePlus, Trash2 } from "lucide-react";
-import { formatMeters, getFabricSummary, roundTo, type FabricGarment, type FabricPlan } from "./fabricPlan";
+import { FABRIC_GAP_LIMIT, formatMeters, getFabricGap, getFabricSummary, roundTo, type FabricGarment, type FabricPlan } from "./fabricPlan";
 
 type FabricPlansListProps = {
   plans: FabricPlan[];
@@ -10,8 +10,6 @@ type FabricPlansListProps = {
   onExport: (plan: FabricPlan) => void;
   onDelete: (plan: FabricPlan) => void;
 };
-
-const SHORT_EPSILON = 0.005;
 
 export const formatPlanDate = (iso: string) => {
   const date = new Date(iso);
@@ -42,7 +40,7 @@ export function FabricPlansList({ plans, garments, onOpen, onCreate, onDuplicate
             const totalMeters = plan.fabrics.reduce((sum, fabric) => sum + fabric.meters, 0);
             const used = summaries.reduce((sum, summary) => sum + summary.used, 0);
             const sets = summaries.reduce((sum, summary) => sum + summary.sets, 0);
-            const shortCount = summaries.filter((summary) => summary.leftover < -SHORT_EPSILON).length;
+            const shortCount = summaries.filter((summary) => getFabricGap(summary)?.isWarning).length;
             const fabricNames = plan.fabrics.map((fabric) => fabric.name.trim()).filter(Boolean);
             const title = plan.title.trim() || "Chưa đặt tên";
             return (
@@ -68,7 +66,13 @@ export function FabricPlansList({ plans, garments, onOpen, onCreate, onDuplicate
                     <dd>{sets}</dd>
                   </div>
                 </dl>
-                {shortCount > 0 ? <span className="fabric-plan-flag is-soft">Thiếu vải {shortCount}</span> : <span />}
+                {shortCount > 0 ? (
+                  <span className="fabric-plan-flag" title={`Số vải thiếu hơn ${FABRIC_GAP_LIMIT}m`}>
+                    Thiếu vải {shortCount}
+                  </span>
+                ) : (
+                  <span />
+                )}
                 <div className="fabric-plan-actions">
                   <button className="icon-button" type="button" aria-label={`Tải file Word ${title}`} title="Tải file Word" onClick={() => onExport(plan)}>
                     <FileDown size={15} aria-hidden="true" />

@@ -353,6 +353,25 @@
   text-transform: uppercase;
 }
 
+.fabric-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.fabric-sort:hover,
+.fabric-totals th[aria-sort="ascending"] .fabric-sort,
+.fabric-totals th[aria-sort="descending"] .fabric-sort {
+  color: var(--ink, currentColor);
+}
+
 .fabric-totals tfoot td {
   border-bottom: 0;
   font-weight: 700;
@@ -379,6 +398,53 @@
   grid-template-columns: auto minmax(0, 1fr) 92px 36px;
   align-items: center;
   gap: 6px;
+}
+
+.fabric-roll-head.has-drag {
+  grid-template-columns: auto minmax(0, 1fr) 92px 36px 20px;
+}
+
+/* Drag and drop: a narrow grip at the right edge; the grabbed card or line follows the pointer, the drop place is outlined. */
+.fabric-drag {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.fabric-drag:hover,
+.fabric-drag:focus-visible {
+  color: var(--ink);
+}
+
+.fabric-drag:focus-visible {
+  outline: 1px solid var(--ink);
+}
+
+.fabric-roll.is-dragging,
+.fabric-lines li.is-dragging {
+  position: relative;
+  z-index: 5;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  cursor: grabbing;
+}
+
+.fabric-roll.is-dragging .fabric-drag,
+.fabric-lines li.is-dragging .fabric-drag {
+  cursor: grabbing;
+}
+
+.fabric-roll.is-drop-target,
+.fabric-lines li.is-drop-target {
+  outline: 2px dashed var(--ink);
+  outline-offset: -2px;
 }
 
 /* Order numbers, the same ones the message and the Word file print: "2." for a fabric, "2.3" for its products. */
@@ -412,10 +478,16 @@
   color: var(--ink);
 }
 
-/* Using a bit more than the roll is often fine (rates are estimates): noted in grey, not flagged as an error. */
-.fabric-meter-text .is-short {
+/* Dư/thiếu up to 2m is normal (rates are estimates): soft grey. Short by more than 2m: red warning. */
+.fabric-meter-text .fabric-gap {
   color: var(--muted);
-  font-weight: 650;
+  opacity: 0.8;
+}
+
+.fabric-meter-text .fabric-gap.is-warning {
+  color: #b00020;
+  font-weight: 700;
+  opacity: 1;
 }
 
 .fabric-meter {
@@ -433,6 +505,10 @@
 
 .fabric-roll.is-short .fabric-meter span {
   background: var(--muted);
+}
+
+.fabric-roll.is-gap-warning .fabric-meter span {
+  background: #b00020;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -464,7 +540,14 @@
   border-bottom: 1px solid var(--line);
 }
 
+.fabric-lines li.has-drag {
+  grid-template-columns: minmax(0, 1fr) auto 36px 20px;
+  grid-template-areas: "product product remove drag" "sizes sizes total total";
+  column-gap: 6px;
+}
+
 .fabric-product-button { grid-area: product; }
+.fabric-lines li > .fabric-drag { grid-area: drag; }
 .fabric-line-sizes { grid-area: sizes; }
 .fabric-line-total { grid-area: total; }
 .fabric-lines li > .icon-button { grid-area: remove; }
@@ -608,6 +691,11 @@
     grid-template-columns: minmax(0, 1fr) auto 56px 36px;
     grid-template-areas: "product sizes total remove";
     padding: 6px 0;
+  }
+
+  .fabric-lines li.has-drag {
+    grid-template-columns: minmax(0, 1fr) auto 56px 36px 20px;
+    grid-template-areas: "product sizes total remove drag";
   }
 
   .fabric-line-sizes {

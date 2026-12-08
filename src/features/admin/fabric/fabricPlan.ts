@@ -99,6 +99,26 @@ export const getLineSets = (line: FabricLine) => FABRIC_SIZE_IDS.reduce((sum, si
 
 export const getLineMeters = (line: FabricLine, garment: FabricGarment | undefined) => (garment ? getLineSets(line) * garment.meters : 0);
 
+/**
+ * A fabric's leftover or shortage up to this many metres is normal (rates are estimates): shown only in soft grey
+ * on its own card. Above it, the gap is written next to the fabric's name in the message, and a shortage is
+ * also a red warning (card, batch page, batch list); a big leftover is not.
+ */
+export const FABRIC_GAP_LIMIT = 2;
+
+export type FabricGap = { kind: "short" | "over"; meters: number; isNoted: boolean; isWarning: boolean } | null;
+
+/** "thiếu"/"dư" of a fabric, rounded to 0.1 m; null when it uses the roll exactly. */
+export function getFabricGap(summary: { leftover: number }): FabricGap {
+  const meters = roundTo(Math.abs(summary.leftover), 0.1);
+  if (meters < 0.05) return null;
+  const kind = summary.leftover < 0 ? "short" : "over";
+  const isNoted = meters > FABRIC_GAP_LIMIT + EPSILON;
+  return { kind, meters, isNoted, isWarning: isNoted && kind === "short" };
+}
+
+export const formatFabricGap = (gap: NonNullable<FabricGap>) => `${gap.kind === "short" ? "thiếu" : "dư"} ${formatMeters(gap.meters)}m`;
+
 export type FabricSummary = {
   used: number;
   leftover: number;
@@ -266,9 +286,10 @@ export function getFabricPlanText(plan: FabricPlan, garments: FabricGarment[]): 
       const setsText = sizes.length > 1 ? `${getLineSets(line)} bộ, ` : "";
       return [`${numbers.get(line.id)} ${garment.name}: ${setsText}${sizeText} (${formatMeters(printed[index])})`];
     });
-    if (summary.leftover < -EPSILON) lines.push(`(thiếu ${formatMeters(roundTo(-summary.leftover, 0.1))}m)`);
-    else if (!plan.spreadLeftover && summary.leftover >= 0.1) lines.push(`(dư ${formatMeters(roundTo(summary.leftover, 0.1))}m)`);
-    return { heading: `${numbers.get(fabric.id)}. ${`${formatMeters(fabric.meters)}m ${fabric.name.trim()}`.trim()}`, lines };
+    // Only a gap worth mentioning to mẹ goes next to the fabric name: "1. 100m Hoa xanh baby (dư 3m)".
+    const gap = getFabricGap(summary);
+    const gapText = gap?.isNoted ? ` (${formatFabricGap(gap)})` : "";
+    return { heading: `${numbers.get(fabric.id)}. ${`${formatMeters(fabric.meters)}m ${fabric.name.trim()}`.trim()}${gapText}`, lines };
   });
   return { title: plan.title.trim(), blocks, note: plan.note.trim() };
 }
@@ -305,6 +326,15 @@ export function getTypesMissingMeters(plan: FabricPlan, garments: FabricGarment[
     if (usedIds.has(garment.id) && garment.meters <= 0) missing.set(garment.typeId, garment.typeName);
   });
   return [...missing].map(([id, name]) => ({ id, name }));
+}
+
+/** The list with the item at `from` taken out and put back at `to` (drag and drop, or one step with the arrow keys). */
+export function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
 }
 
 export const createFabricLine = (productId = ""): FabricLine => ({
