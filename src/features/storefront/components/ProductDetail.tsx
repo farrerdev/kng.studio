@@ -13,6 +13,7 @@ import { formatPrice } from "../../../shared/utils/money";
 import { DiscountMark } from "./DiscountMark";
 import type { Fabric, Product, ProductImage, ProductType, SizeId } from "../../../types/catalog";
 import { PolicyAccordion } from "./PolicySections";
+import { getFabricSections } from "../policies";
 import { ShopeeProductLink } from "./ShopeeProductLink";
 import { SmoothImage } from "../../../shared/components/SmoothImage";
 
@@ -57,8 +58,11 @@ export function ProductDetail({
   navigation,
 }: ProductDetailProps) {
   const productTitle = getProductTitle(product, productTypes);
-  // The product's own note ("Xô muslin 2 lớp") when it has one, else its fabric's name.
-  const productMaterial = product.material.trim() || getProductFabric(product, productTypes)?.name.trim() || "";
+  const productFabric = getProductFabric(product, productTypes);
+  const productMaterial = productFabric?.name.trim() || "";
+  // "Vải … là gì?" sits under the price, in place of the fabric name, instead of with the rules below.
+  const fabricSection = getFabricSections(fabrics.filter((fabric) => fabric.id === product.fabricId))[0] ?? null;
+  const hasFabricSection = Boolean(fabricSection);
   const productPrice = formatPrice(getProductPrice(product, productTypes));
   const productListPrice = getProductDiscount(product, productTypes) > 0 ? formatPrice(getProductListPrice(product, productTypes)) : null;
   const galleryTrackRef = useRef<HTMLDivElement | null>(null);
@@ -133,10 +137,26 @@ export function ProductDetail({
               {productPrice}
               <DiscountMark price={productPrice} listPrice={productListPrice} />
             </strong>
-            {productMaterial || product.fit.trim() ? (
-              <p>{[productMaterial, product.fit.trim()].filter(Boolean).join(" · ")}</p>
+            {product.fit.trim() || (productMaterial && !hasFabricSection) ? (
+              <p>{[hasFabricSection ? "" : productMaterial, product.fit.trim()].filter(Boolean).join(" · ")}</p>
             ) : null}
           </header>
+
+          {fabricSection ? (
+            <div className="shop-policy-accordion shop-fabric-accordion">
+              <details>
+                <summary>{fabricSection.title}</summary>
+                {"intro" in fabricSection && fabricSection.intro ? <p>{fabricSection.intro}</p> : null}
+                {fabricSection.items && fabricSection.items.length > 0 ? (
+                  <ul>
+                    {fabricSection.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </details>
+            </div>
+          ) : null}
 
 
           <ul className="shop-perks">
@@ -161,7 +181,7 @@ export function ProductDetail({
                 onClick={() => onImageOpen({ ...sizeChartImage, caption: sizeChartCaption })}
               >
                 <Ruler size={15} aria-hidden="true" />
-                Bảng size
+                Hướng dẫn chọn size
               </button>
             </div>
             <div className="shop-size-options" role="radiogroup" aria-label="Chọn size">
@@ -262,7 +282,7 @@ export function ProductDetail({
             </div>
           </section>
 
-          <PolicyAccordion fabrics={fabrics.filter((fabric) => fabric.id === product.fabricId)} />
+          <PolicyAccordion fabrics={[]} />
         </div>
       </div>
     </section>

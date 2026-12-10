@@ -3165,18 +3165,22 @@ body:has(.storefront) {
   display: none;
 }
 
+/* A small ">" that turns down when the section is open. */
 .shop-policy-accordion summary::after {
-  content: "+";
+  content: "";
   position: absolute;
-  right: 4px;
+  right: 6px;
   top: 50%;
-  color: var(--kng-muted);
-  font-size: 1.2rem;
-  transform: translateY(-50%);
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--kng-muted);
+  border-bottom: 1.5px solid var(--kng-muted);
+  transform: translateY(-50%) rotate(-45deg);
+  transition: transform 160ms ease;
 }
 
 .shop-policy-accordion details[open] summary::after {
-  content: "–";
+  transform: translateY(-70%) rotate(45deg);
 }
 
 .shop-policy-accordion p,
@@ -3800,4 +3804,10 @@ body:has(.storefront) {
   .shop-product-topbar .shop-back {
     white-space: nowrap;
   }
+}
+
+/* Product page: the product's own "Vải … là gì?" right under the price. */
+.shop-fabric-accordion {
+  padding-top: 0;
+  border-top: 1px solid var(--kng-line);
 }

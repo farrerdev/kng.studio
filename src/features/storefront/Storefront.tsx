@@ -29,6 +29,7 @@ import { createOrderFileName, createOrderImageBlob } from "./cart/orderImage";
 import { useStoredCart } from "./cart/useStoredCart";
 import { PolicyModal, PolicySections } from "./components/PolicySections";
 import { getFabricSections } from "./policies";
+import { getProductFabric } from "../catalog/fabrics";
 import { ProductDetail } from "./components/ProductDetail";
 import { ProductGrid, ProductGridSkeleton } from "./components/ProductGrid";
 import { ProductRail } from "./components/ProductRail";
@@ -832,7 +833,9 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
                   </summary>
                   {products.map((product) => (
                     <button type="button" key={product.id} onClick={() => { setIsSidebarOpen(false); openProduct(product); }}>
-                      {product.name.trim() || getProductTitle(product, catalogProductTypes)}
+                      {/* Under its type: just the product and its fabric, "Cổ sen - Vải xô muslin". */}
+                      {[product.name.trim(), getProductFabric(product, catalogProductTypes)?.name.trim()].filter(Boolean).join(" - ") ||
+                        getProductTitle(product, catalogProductTypes)}
                     </button>
                   ))}
                 </details>

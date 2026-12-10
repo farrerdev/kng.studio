@@ -1,4 +1,4 @@
-import { ArrowUpDown, BarChart3, ClipboardList, Eye, Layers, LogOut, Menu, RotateCcw, Save, Scissors, ShoppingBag, X } from "lucide-react";
+import { ArrowUpDown, BarChart3, ClipboardList, Eye, Layers, LayoutList, LogOut, Menu, Plus, RotateCcw, Save, Scissors, ShoppingBag, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_SCREEN_PATHS, type AdminScreen, getAdminProductTypeSlugFromPath, getAdminScreenFromPath } from "./routes";
 import {
@@ -19,6 +19,7 @@ import { AdminStatsDashboard } from "../features/admin/components/AdminStatsDash
 import { FabricPlanner } from "../features/admin/fabric/FabricPlanner";
 import { getProductTitle, getProductTypeSlug } from "../features/catalog/catalogUtils";
 import { AdminFabricLibrary } from "../features/admin/components/AdminFabricLibrary";
+import { AdminProductTypeList } from "../features/admin/components/AdminProductTypeList";
 import type { CartItem } from "../features/storefront/cart/cartTypes";
 import { IMAGE_WIDTHS } from "../features/storefront/storefrontConstants";
 import type { GalleryImage } from "../features/storefront/storefrontTypes";
@@ -143,6 +144,8 @@ export default function AdminPage({
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
   // The "Chất vải" page edits a draft until "Lưu"; leaving it with changes asks first.
   const [hasFabricLibraryChanges, setHasFabricLibraryChanges] = useState(false);
+  // A type page opened from the side-menu page "Loại sản phẩm" goes back there instead of to "Sản phẩm".
+  const [isTypeDetailFromTypeList, setIsTypeDetailFromTypeList] = useState(false);
   const [statsFilter, setStatsFilter] = useState<StorefrontStatsFilter>(DEFAULT_STOREFRONT_STATS_FILTER);
   const [adminOrderItems, setAdminOrderItems] = useState<CartItem[]>(() => loadAdminOrderDraft());
   const adminOrderQuantity = adminOrderItems.reduce((total, item) => total + item.quantity, 0);
@@ -224,7 +227,6 @@ export default function AdminPage({
       selectedProduct &&
       selectedProduct.name.trim() === "" &&
       selectedProduct.fit.trim() === "" &&
-      selectedProduct.material.trim() === "" &&
       !selectedProduct.shopeeUrl?.trim() &&
       selectedProduct.patterns.length === 0 &&
       selectedProduct.modelImages.length === 0 &&
@@ -307,6 +309,12 @@ export default function AdminPage({
     setAdminProductDetailOrigin(null);
     setAdminTypeEditSession(null);
     setAdminProductEditSession(null);
+    if (isTypeDetailFromTypeList) {
+      setIsTypeDetailFromTypeList(false);
+      setAdminScreen("types");
+      if (window.location.pathname !== ADMIN_SCREEN_PATHS.types) window.history.pushState(null, "", ADMIN_SCREEN_PATHS.types);
+      return;
+    }
     if (syncPath && window.location.pathname !== ADMIN_SCREEN_PATHS.catalog) {
       window.history.pushState(null, "", ADMIN_SCREEN_PATHS.catalog);
     }
@@ -330,6 +338,7 @@ export default function AdminPage({
     ) {
       return;
     }
+    setIsTypeDetailFromTypeList(false);
     if (adminScreen === "catalog" || screen === "catalog") {
       setSelectedAdminProductTypeId(null);
       setAdminProductTypeSlug(null);
@@ -1217,6 +1226,7 @@ export default function AdminPage({
     { screen: "catalog", label: "Sản phẩm", icon: <ShoppingBag size={17} aria-hidden="true" />, main: true },
     { screen: "order", label: "Tạo đơn", icon: <ClipboardList size={17} aria-hidden="true" />, main: true, badge: adminOrderQuantity },
     { screen: "fabric", label: "Tính vải", icon: <Scissors size={17} aria-hidden="true" />, main: false },
+    { screen: "types", label: "Loại sản phẩm", icon: <LayoutList size={17} aria-hidden="true" />, main: false },
     { screen: "materials", label: "Chất vải", icon: <Layers size={17} aria-hidden="true" />, main: false },
   ];
   const isAdminScreenDisabled = (screen: AdminScreen) => isBusy || (isHomeSorting && screen !== "catalog");
@@ -1270,7 +1280,7 @@ export default function AdminPage({
       />
 
       {/* Side-menu tools ("Tính vải", "Chất vải") have their own pages, so the three main tabs step aside there. */}
-      <nav className="admin-tabs" aria-label="Khu vực quản trị" hidden={adminScreen === "fabric" || adminScreen === "materials"}>
+      <nav className="admin-tabs" aria-label="Khu vực quản trị" hidden={adminScreen === "fabric" || adminScreen === "materials" || adminScreen === "types"}>
         {adminNavItems.filter((item) => item.main).map((tab) => (
           <button
             key={tab.screen}
@@ -1303,6 +1313,24 @@ export default function AdminPage({
         />
       ) : adminScreen === "fabric" ? (
         <FabricPlanner products={products} productTypes={productTypes} />
+      ) : adminScreen === "types" ? (
+        <section className="admin-type-list-page">
+          <AdminProductTypeList
+            productTypes={productTypes}
+            products={products}
+            onOpenProductType={(productType) => {
+              // The type page lives in "Sản phẩm"; it comes back here when closed.
+              setIsTypeDetailFromTypeList(true);
+              setAdminScreen("catalog");
+              openAdminProductType(productType);
+            }}
+            onAddProductType={() => {
+              setIsTypeDetailFromTypeList(true);
+              setAdminScreen("catalog");
+              addProductType();
+            }}
+          />
+        </section>
       ) : adminScreen === "materials" ? (
         <section className="admin-fabric-library">
           <AdminFabricLibrary
@@ -1376,10 +1404,16 @@ export default function AdminPage({
                   </button>
                 </div>
               ) : (
-                <button className="admin-button small ghost" type="button" disabled={isBusy} onClick={startHomeSorting}>
-                  <ArrowUpDown size={15} aria-hidden="true" />
-                  Sắp xếp trang chủ
-                </button>
+                <div className="admin-sort-actions">
+                  <button className="admin-button small ghost" type="button" disabled={isBusy} onClick={startHomeSorting}>
+                    <ArrowUpDown size={15} aria-hidden="true" />
+                    Sắp xếp
+                  </button>
+                  <button className="admin-button small primary" type="button" disabled={isBusy} onClick={() => addProduct()}>
+                    <Plus size={15} aria-hidden="true" />
+                    Thêm
+                  </button>
+                </div>
               )
             }
             onSetPatternAsCover={setPatternAsCover}

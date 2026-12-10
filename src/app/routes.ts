@@ -5,7 +5,7 @@ export function getStorefrontSlugFromPath() {
   return path.split("/")[0] || null;
 }
 
-export type AdminScreen = "catalog" | "stats" | "order" | "fabric" | "materials";
+export type AdminScreen = "catalog" | "stats" | "order" | "fabric" | "materials" | "types";
 
 // Admin tabs have their own URLs; any other /admin/<slug> is a product type inside "Sản phẩm".
 export const ADMIN_SCREEN_PATHS: Record<AdminScreen, string> = {
@@ -14,9 +14,10 @@ export const ADMIN_SCREEN_PATHS: Record<AdminScreen, string> = {
   order: "/admin/tao-don",
   fabric: "/admin/tinh-vai",
   materials: "/admin/chat-vai",
+  types: "/admin/loai-san-pham",
 };
 
-const ADMIN_RESERVED_SEGMENTS = new Set(["san-pham", "tao-don", "tinh-vai", "chat-vai"]);
+const ADMIN_RESERVED_SEGMENTS = new Set(["san-pham", "tao-don", "tinh-vai", "chat-vai", "loai-san-pham"]);
 
 function getAdminSegment() {
   if (typeof window === "undefined") return null;
@@ -36,6 +37,7 @@ export function getAdminScreenFromPath(): AdminScreen {
   if (segment === "tao-don") return "order";
   if (segment === "tinh-vai") return "fabric";
   if (segment === "chat-vai") return "materials";
+  if (segment === "loai-san-pham") return "types";
   return "catalog";
 }
 

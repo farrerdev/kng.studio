@@ -162,9 +162,7 @@ export function AdminProductManager({
           hiddenDraftProductTypeId={hiddenDraftProductTypeId}
           isHomeSorting={isHomeSorting}
           onAddProduct={onAddProduct}
-          onAddProductType={onAddProductType}
           onEditProductPatterns={onEditProductPatterns}
-          onOpenProductType={onOpenProductType}
           onReorderProductType={onReorderProductType}
           onReorderProductWithinType={onReorderProductWithinType}
           onSelectProduct={onSelectProductFromHome}
@@ -357,9 +355,7 @@ function AdminProductTypeList({
   productTypes,
   products,
   onAddProduct,
-  onAddProductType,
   onEditProductPatterns,
-  onOpenProductType,
   onReorderProductType,
   onReorderProductWithinType,
   onSelectProduct,
@@ -372,9 +368,7 @@ function AdminProductTypeList({
   | "productTypes"
   | "products"
   | "onAddProduct"
-  | "onAddProductType"
   | "onEditProductPatterns"
-  | "onOpenProductType"
   | "onReorderProductType"
   | "onReorderProductWithinType"
   | "sortActions"
@@ -393,7 +387,7 @@ function AdminProductTypeList({
   return (
     <>
       <section className="admin-panel-heading flat">
-        <h2>Loại sản phẩm ({visibleProductTypes.length})</h2>
+        <h2>Sản phẩm ({visibleProducts.length})</h2>
         {sortActions}
       </section>
 
@@ -422,33 +416,12 @@ function AdminProductTypeList({
           if (activeTab === "off" && typeProducts.length === 0) return null;
           return (
             <section className="admin-product-type-section" key={productType.id}>
-              <div className="product-type-header">
-                <button
-                  className="product-type-open-button"
-                  type="button"
-                  disabled={isHomeSorting}
-                  onClick={() => onOpenProductType(productType)}
-                >
-                  <span>
-                    <strong>{productType.name || "Chưa đặt tên"}</strong>
-                    <span className="product-type-meta">
-                      <em>{formatPrice(productType.price)}</em>
-                      {productType.fabrics.length > 1 ? <em>{productType.fabrics.length} chất vải</em> : null}
-                      <small>{typeProducts.length} sản phẩm</small>
-                    </span>
-                  </span>
-                </button>
-                {activeTab === "selling" ? (
-                  <button
-                    className="icon-button"
-                    type="button"
-                    title="Thêm sản phẩm"
-                    aria-label={`Thêm sản phẩm vào ${productType.name || "loại này"}`}
-                    onClick={() => onAddProduct(productType.id)}
-                  >
-                    <Plus size={17} aria-hidden="true" />
-                  </button>
-                ) : null}
+              <div className="product-type-header group">
+                {/* Types are edited in the side menu → Loại sản phẩm; here they only group the products. */}
+                <h3 className="product-type-group-title">
+                  <strong>{productType.name || "Chưa đặt tên"}</strong>
+                  <small>{typeProducts.length} sản phẩm</small>
+                </h3>
                 {isHomeSorting ? (
                   <div className="reorder-controls" aria-label="Sắp xếp loại sản phẩm">
                     <button
@@ -567,12 +540,7 @@ function AdminProductTypeList({
         })}
       </div>
 
-      {activeTab === "selling" ? (
-        <button className="admin-button primary full-width" type="button" onClick={onAddProductType}>
-          <Plus size={16} aria-hidden="true" />
-          Thêm loại
-        </button>
-      ) : null}
+
     </>
   );
 }
@@ -843,14 +811,6 @@ function AdminProductDetail({
               value={product.name}
               placeholder="Có thể để trống"
               onChange={(event) => onUpdateProduct(product.id, { name: event.target.value })}
-            />
-          </label>
-          <label>
-            <span>Chất liệu</span>
-            <input
-              value={product.material}
-              placeholder={getProductFabric(product, productTypes)?.name || "Có thể để trống"}
-              onChange={(event) => onUpdateProduct(product.id, { material: event.target.value })}
             />
           </label>
           <label>

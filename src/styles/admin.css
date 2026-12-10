@@ -3261,3 +3261,96 @@
 .admin-sidebar-item .admin-tab-badge {
   margin-left: auto;
 }
+
+/* Admin "Loại sản phẩm" (side menu): one row per type with its fabrics and prices. */
+.admin-type-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.admin-type-list-row {
+  display: flex;
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-type-list-row:hover {
+  border-color: var(--ink);
+}
+
+.admin-type-list-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-type-list-fabrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.86rem;
+}
+
+.admin-type-list-fabrics em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+.admin-type-list-main small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* Admin "Sản phẩm": a type is just the group title above its products. */
+.product-type-group-title {
+  display: flex;
+  align-items: baseline;
+  min-height: 32px;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* A slim full-width bar with the type name above its products. */
+.admin-product-type-section .product-type-header.group {
+  min-height: 0;
+  padding: 6px 12px;
+}
+
+.admin-product-type-section .product-type-header.group .product-type-group-title {
+  min-height: 0;
+  font-size: 0.86rem;
+}
+
+.admin-product-type-section .product-type-header.group .reorder-controls {
+  grid-template-columns: repeat(2, 30px);
+  min-width: 0;
+}
+
+.admin-product-type-section .product-type-header.group .icon-button {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+}
+
+.admin-product-type-section .product-type-group-title strong {
+  color: #ffffff;
+}
+
+.product-type-group-title small {
+  flex: none;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
