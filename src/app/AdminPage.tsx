@@ -144,8 +144,6 @@ export default function AdminPage({
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
   // The "Chất vải" page edits a draft until "Lưu"; leaving it with changes asks first.
   const [hasFabricLibraryChanges, setHasFabricLibraryChanges] = useState(false);
-  // A type page opened from the side-menu page "Loại sản phẩm" goes back there instead of to "Sản phẩm".
-  const [isTypeDetailFromTypeList, setIsTypeDetailFromTypeList] = useState(false);
   const [statsFilter, setStatsFilter] = useState<StorefrontStatsFilter>(DEFAULT_STOREFRONT_STATS_FILTER);
   const [adminOrderItems, setAdminOrderItems] = useState<CartItem[]>(() => loadAdminOrderDraft());
   const adminOrderQuantity = adminOrderItems.reduce((total, item) => total + item.quantity, 0);
@@ -181,8 +179,10 @@ export default function AdminPage({
     ? products.filter((product) => product.productTypeId === selectedAdminProductType.id)
     : [];
   const selectedProduct = products.find((product) => product.id === expandedProductId) ?? null;
-  const isAdminTypeDetailOpen = adminScreen === "catalog" && Boolean(adminProductTypeSlug && selectedAdminProductType);
-  const isAdminProductDetailOpen = adminScreen === "catalog" && Boolean(expandedProductId && selectedProduct);
+  // "Sản phẩm" and "Loại sản phẩm" open the same type and product pages over their own list.
+  const isCatalogScreen = adminScreen === "catalog" || adminScreen === "types";
+  const isAdminTypeDetailOpen = isCatalogScreen && Boolean(adminProductTypeSlug && selectedAdminProductType);
+  const isAdminProductDetailOpen = isCatalogScreen && Boolean(expandedProductId && selectedProduct);
   const isAdminTypeOverlayVisible =
     isAdminTypeDetailOpen && (!isAdminProductDetailOpen || adminProductDetailOrigin === "type");
   const isAdminProductOverlayVisible = isAdminProductDetailOpen;
@@ -309,19 +309,14 @@ export default function AdminPage({
     setAdminProductDetailOrigin(null);
     setAdminTypeEditSession(null);
     setAdminProductEditSession(null);
-    if (isTypeDetailFromTypeList) {
-      setIsTypeDetailFromTypeList(false);
-      setAdminScreen("types");
-      if (window.location.pathname !== ADMIN_SCREEN_PATHS.types) window.history.pushState(null, "", ADMIN_SCREEN_PATHS.types);
-      return;
-    }
-    if (syncPath && window.location.pathname !== ADMIN_SCREEN_PATHS.catalog) {
-      window.history.pushState(null, "", ADMIN_SCREEN_PATHS.catalog);
+    const listPath = adminScreen === "types" ? ADMIN_SCREEN_PATHS.types : ADMIN_SCREEN_PATHS.catalog;
+    if (syncPath && window.location.pathname !== listPath) {
+      window.history.pushState(null, "", listPath);
     }
   };
 
   const goToAdminScreen = (screen: AdminScreen) => {
-    if (screen === adminScreen && !(screen === "catalog" && adminProductTypeSlug)) {
+    if (screen === adminScreen && !((screen === "catalog" || screen === "types") && adminProductTypeSlug)) {
       // Inside "Tính vải" (a batch or the rates): the menu item leads back to its batch list.
       if (screen === "fabric" && window.location.pathname !== ADMIN_SCREEN_PATHS.fabric) {
         window.history.pushState(null, "", ADMIN_SCREEN_PATHS.fabric);
@@ -332,14 +327,13 @@ export default function AdminPage({
       return;
     }
     if (
-      ((adminScreen === "catalog" && (hasAdminProductChanges || hasAdminTypeChanges)) ||
+      ((isCatalogScreen && (hasAdminProductChanges || hasAdminTypeChanges)) ||
         (adminScreen === "materials" && hasFabricLibraryChanges)) &&
       !window.confirm("Bạn có thay đổi chưa lưu. Rời trang sẽ mất các thay đổi này?")
     ) {
       return;
     }
-    setIsTypeDetailFromTypeList(false);
-    if (adminScreen === "catalog" || screen === "catalog") {
+    if (isCatalogScreen || screen === "catalog" || screen === "types") {
       setSelectedAdminProductTypeId(null);
       setAdminProductTypeSlug(null);
       setExpandedProductId(null);
@@ -1313,24 +1307,6 @@ export default function AdminPage({
         />
       ) : adminScreen === "fabric" ? (
         <FabricPlanner products={products} productTypes={productTypes} />
-      ) : adminScreen === "types" ? (
-        <section className="admin-type-list-page">
-          <AdminProductTypeList
-            productTypes={productTypes}
-            products={products}
-            onOpenProductType={(productType) => {
-              // The type page lives in "Sản phẩm"; it comes back here when closed.
-              setIsTypeDetailFromTypeList(true);
-              setAdminScreen("catalog");
-              openAdminProductType(productType);
-            }}
-            onAddProductType={() => {
-              setIsTypeDetailFromTypeList(true);
-              setAdminScreen("catalog");
-              addProductType();
-            }}
-          />
-        </section>
       ) : adminScreen === "materials" ? (
         <section className="admin-fabric-library">
           <AdminFabricLibrary
@@ -1354,6 +1330,19 @@ export default function AdminPage({
       ) : (
         <>
           <AdminProductManager
+            listView={
+              adminScreen === "types" ? (
+                <section className="admin-type-list-page">
+                  <AdminProductTypeList
+                    productTypes={productTypes}
+                    products={products}
+                    onOpenProductType={openAdminProductType}
+                    onAddProductType={addProductType}
+                  />
+                </section>
+              ) : undefined
+            }
+            onSelectProductFromType={(productId, mode = "full") => selectAdminProduct(productId, "type", mode)}
             fabrics={fabrics}
             adminMessage={adminMessage}
             adminProductTypeSlug={adminProductTypeSlug}

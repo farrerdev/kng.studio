@@ -4,6 +4,7 @@ import {
   buildProductPreviewMeta,
   fetchPreviewCatalog,
   findProductByLegacySlug,
+  findProductTypeBySlug,
   getProductSlug,
   renderProductPreviewHtml,
 } from "../lib/productPreview.mjs";
@@ -41,6 +42,12 @@ export async function GET(request) {
       (currentProduct) => getProductSlug(currentProduct, catalog.productTypes) === slug,
     );
     if (!product) {
+      // A type's own page: one link to all its products.
+      const typePage = findProductTypeBySlug(catalog.products, catalog.productTypes, slug);
+      if (typePage) {
+        const meta = await buildProductTypePreviewMeta(supabaseUrl, typePage, catalog.productTypes, slug);
+        return htmlResponse(renderProductPreviewHtml(baseHtml, meta), { cacheable: true });
+      }
       // Old link from before the fabric was in the slug: move it for good to the current one.
       const legacyProduct = findProductByLegacySlug(catalog.products, catalog.productTypes, slug);
       if (legacyProduct) {
@@ -59,6 +66,29 @@ export async function GET(request) {
     console.error("Dynamic product preview failed", error);
     return htmlResponse(baseHtml, { cacheable: false });
   }
+}
+
+// The type page borrows its first product's cover; title, text and link name the type.
+async function buildProductTypePreviewMeta(supabaseUrl, { productType, products }, productTypes, slug) {
+  const firstMeta = await buildProductPreviewMeta(supabaseUrl, products[0], productTypes);
+  const typeName = productType.name.trim();
+  // Lowest fabric price of the type's products, before any product's own discount.
+  const usedFabricIds = new Set(products.map((product) => product.fabricId));
+  const prices = (productType.fabrics ?? [])
+    .filter((fabric) => usedFabricIds.has(fabric.id))
+    .map((fabric) => Number(String(fabric.price || productType.price || "").replace(/[^0-9]/g, "")))
+    .filter((price) => price > 0);
+  const lowestPrice = prices.length > 0 ? `${String(Math.min(...prices)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}đ` : "";
+  const url = `${new URL(firstMeta.url).origin}/${slug}`;
+  const description = `${typeName} - ${products.length} mẫu${lowestPrice ? `, giá từ ${lowestPrice}` : ""}. Xem mẫu còn hàng, size và nhắn KNG.studio để chốt đơn.`;
+  return {
+    ...firstMeta,
+    title: `${typeName} | KNG.studio`,
+    description,
+    url,
+    imageAlt: typeName,
+    schema: { "@context": "https://schema.org", "@type": "CollectionPage", name: typeName, description, url },
+  };
 }
 
 // 301 so search engines and chat apps swap the old link for the new one; the CDN keeps it a while.

@@ -7,13 +7,15 @@ import { TypeFilterMenu } from "./TypeFilterMenu";
 const PRIORITY_CARDS = 4;
 
 type ProductGridProps = {
+  /** Heading; a type's own page passes the type name. */
+  title?: string;
   allProducts: Product[];
   products: Product[];
   productTypes: ProductType[];
   onProductOpen: (product: Product) => void;
 };
 
-export function ProductGrid({ allProducts, products, productTypes, onProductOpen }: ProductGridProps) {
+export function ProductGrid({ title = "Sản phẩm", allProducts, products, productTypes, onProductOpen }: ProductGridProps) {
   const [activeTypeId, setActiveTypeId] = useState("");
 
   const typeFilters = useMemo(
@@ -33,9 +35,9 @@ export function ProductGrid({ allProducts, products, productTypes, onProductOpen
     : products;
 
   return (
-    <section className="shop-catalog" id="products" aria-label="Sản phẩm">
+    <section className="shop-catalog" id="products" aria-label={title}>
       <div className="shop-catalog-head">
-        <h2>Sản phẩm</h2>
+        <h2>{title}</h2>
         {typeFilters.length > 1 ? (
           <TypeFilterMenu
             options={[{ id: "", name: "Tất cả", count: products.length }, ...typeFilters]}

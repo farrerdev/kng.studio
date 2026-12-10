@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   ChevronLeft,
   Link2,
   type LucideIcon,
@@ -76,6 +77,10 @@ type AdminProductManagerProps = {
   onReorderProductType: (productTypeId: string, direction: -1 | 1) => void;
   onReorderProductWithinType: (productId: string, direction: -1 | 1) => void;
   onSelectProductFromHome: (productId: string) => void;
+  /** A product opened from its type's page: Back returns to the type. */
+  onSelectProductFromType: (productId: string, mode?: "full" | "patterns") => void;
+  /** Replaces the product list, for the side-menu page "Loại sản phẩm" (same detail pages over it). */
+  listView?: ReactNode;
   onSaveProductDetail: () => void;
   onSaveTypeDetail: () => void;
   onSetPatternAsCover: (productId: string, patternId: string) => void;
@@ -85,7 +90,7 @@ type AdminProductManagerProps = {
   onUpdateProduct: (productId: string, patch: Partial<Product>) => void;
   onUpdateProductType: (productTypeId: string, patch: Partial<ProductType>) => void;
   onUploadImage: (file: File, folder: string, onUploaded: (url: string) => void) => void;
-  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => void;
+  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => Promise<void> | void;
   productDetailMode: "full" | "patterns";
   productTypeCount: number;
   /** "Sắp xếp trang chủ" (or its Huỷ / Lưu pair), shown beside the list heading. */
@@ -130,6 +135,8 @@ export function AdminProductManager({
   onReorderProductType,
   onReorderProductWithinType,
   onSelectProductFromHome,
+  onSelectProductFromType,
+  listView,
   onSaveProductDetail,
   onSaveTypeDetail,
   onSetPatternAsCover,
@@ -155,6 +162,7 @@ export function AdminProductManager({
       ) : null}
 
       <div className="admin-product-list-full">
+        {listView ?? (
         <AdminProductTypeList
           productTypes={productTypes}
           products={products}
@@ -168,6 +176,7 @@ export function AdminProductManager({
           onSelectProduct={onSelectProductFromHome}
           sortActions={sortActions}
         />
+        )}
       </div>
 
       {isTypeDetailVisible && adminProductTypeSlug ? (
@@ -187,6 +196,11 @@ export function AdminProductManager({
                 productType={selectedAdminProductType}
                 productTypeCount={productTypeCount}
                 products={selectedTypeProducts}
+                allProducts={products}
+                productTypes={productTypes}
+                onAddProduct={() => onAddProduct(selectedAdminProductType.id)}
+                onSelectProduct={(productId) => onSelectProductFromType(productId)}
+                onEditProductPatterns={(productId) => onSelectProductFromType(productId, "patterns")}
                 fabrics={fabrics}
                 onPreviewImage={onPreviewImage}
                 onRemoveProductType={onRemoveProductType}
@@ -420,7 +434,9 @@ function AdminProductTypeList({
                 {/* Types are edited in the side menu → Loại sản phẩm; here they only group the products. */}
                 <h3 className="product-type-group-title">
                   <strong>{productType.name || "Chưa đặt tên"}</strong>
-                  <small>{typeProducts.length} sản phẩm</small>
+                  <small>
+                    {typeProducts.length} sản phẩm · {productType.fabrics.length} chất vải
+                  </small>
                 </h3>
                 {isHomeSorting ? (
                   <div className="reorder-controls" aria-label="Sắp xếp loại sản phẩm">
@@ -449,61 +465,16 @@ function AdminProductTypeList({
               {typeProducts.length > 0 ? (
                 <div className="admin-product-master-list compact">
                   {typeProducts.map((product, productIndex) => {
-                    const coverImage = getProductCoverImage(product, productTypes, products);
-                    const coverSrc = coverImage.src.trim();
-                    const availablePatternCount = getAvailablePatternCount(product);
                     return (
-                      <div className="admin-product-master-card compact" key={product.id}>
-                        <button type="button" disabled={isHomeSorting} onClick={() => onSelectProduct(product.id)}>
-                          {coverSrc ? (
-                            <img
-                              className="admin-product-master-thumb"
-                              src={getSupabaseImageSrc(coverSrc, IMAGE_WIDTHS.adminThumb, 72, IMAGE_WIDTHS.adminThumb, "cover")}
-                              alt={coverImage.alt || getProductTitle(product, productTypes)}
-                              loading="lazy"
-                            />
-                          ) : (
-                            <span className="admin-product-master-thumb empty">Ảnh</span>
-                          )}
-                          <span>
-                            <strong>{getProductTitle(product, productTypes)}</strong>
-                            <em className="admin-product-stock-summary">
-                              {formatPrice(getProductPrice(product, productTypes))} · {availablePatternCount}/{product.patterns.length} họa tiết còn hàng
-                            </em>
-                            {product.active === false ? (
-                              <em className="admin-stock-status out-of-stock">Đang ẩn khỏi cửa hàng</em>
-                            ) : availablePatternCount === 0 ? (
-                              <em className="admin-stock-status out-of-stock">Đang ẩn khỏi cửa hàng vì hết hàng</em>
-                            ) : null}
-                          </span>
-                        </button>
-                        {!isHomeSorting ? (
-                          <div className="admin-product-row-actions" aria-label={`Thao tác nhanh ${getProductTitle(product, productTypes)}`}>
-                            <CopyChipButton
-                              Icon={ShoppingBag}
-                              className="shopee"
-                              text="Shopee"
-                              emptyTitle="Chưa có link Shopee"
-                              value={getShopeeUrl(product.shopeeUrl) ?? ""}
-                            />
-                            <CopyChipButton
-                              Icon={Link2}
-                              text="Web"
-                              emptyTitle="Chưa có link website (hết hàng)"
-                              value={getStorefrontProductUrl(product, productTypes)}
-                            />
-                            <CopyChipButton
-                              Icon={MessageSquareText}
-                              text="Giá & link"
-                              emptyTitle="Sản phẩm đang ẩn hoặc hết hàng"
-                              value={createPriceLinkMessage(product, productTypes)}
-                            />
-                            <button className="admin-chip-button" type="button" onClick={() => onEditProductPatterns(product.id)}>
-                              <Shirt size={14} aria-hidden="true" />
-                              Tồn kho
-                            </button>
-                          </div>
-                        ) : null}
+                      <AdminProductRow
+                        key={product.id}
+                        product={product}
+                        products={products}
+                        productTypes={productTypes}
+                        isSorting={isHomeSorting}
+                        onSelect={() => onSelectProduct(product.id)}
+                        onEditPatterns={() => onEditProductPatterns(product.id)}
+                      >
                         {isHomeSorting ? (
                           <div className="reorder-controls" aria-label="Sắp xếp sản phẩm">
                             <button
@@ -526,7 +497,7 @@ function AdminProductTypeList({
                             </button>
                           </div>
                         ) : null}
-                      </div>
+                      </AdminProductRow>
                     );
                   })}
                 </div>
@@ -545,10 +516,93 @@ function AdminProductTypeList({
   );
 }
 
+/** One product in an admin list: cover, title, price and stock, the copy chips, and room for sort arrows. */
+function AdminProductRow({
+  product,
+  products,
+  productTypes,
+  isSorting = false,
+  onSelect,
+  onEditPatterns,
+  children,
+}: {
+  product: Product;
+  products: Product[];
+  productTypes: ProductType[];
+  isSorting?: boolean;
+  onSelect: () => void;
+  onEditPatterns: () => void;
+  children?: ReactNode;
+}) {
+  const coverImage = getProductCoverImage(product, productTypes, products);
+  const coverSrc = coverImage.src.trim();
+  const availablePatternCount = getAvailablePatternCount(product);
+  return (
+    <div className="admin-product-master-card compact">
+      <button type="button" disabled={isSorting} onClick={onSelect}>
+        {coverSrc ? (
+          <img
+            className="admin-product-master-thumb"
+            src={getSupabaseImageSrc(coverSrc, IMAGE_WIDTHS.adminThumb, 72, IMAGE_WIDTHS.adminThumb, "cover")}
+            alt={coverImage.alt || getProductTitle(product, productTypes)}
+            loading="lazy"
+          />
+        ) : (
+          <span className="admin-product-master-thumb empty">Ảnh</span>
+        )}
+        <span>
+          <strong>{getProductTitle(product, productTypes)}</strong>
+          <em className="admin-product-stock-summary">
+            {formatPrice(getProductPrice(product, productTypes))} · {availablePatternCount}/{product.patterns.length} họa tiết còn hàng
+          </em>
+          {product.active === false ? (
+            <em className="admin-stock-status out-of-stock">Đang ẩn khỏi cửa hàng</em>
+          ) : availablePatternCount === 0 ? (
+            <em className="admin-stock-status out-of-stock">Đang ẩn khỏi cửa hàng vì hết hàng</em>
+          ) : null}
+        </span>
+      </button>
+      {!isSorting ? (
+        <div className="admin-product-row-actions" aria-label={`Thao tác nhanh ${getProductTitle(product, productTypes)}`}>
+          <CopyChipButton
+            Icon={ShoppingBag}
+            className="shopee"
+            text="Shopee"
+            emptyTitle="Chưa có link Shopee"
+            value={getShopeeUrl(product.shopeeUrl) ?? ""}
+          />
+          <CopyChipButton
+            Icon={Link2}
+            text="Web"
+            emptyTitle="Chưa có link website (hết hàng)"
+            value={getStorefrontProductUrl(product, productTypes)}
+          />
+          <CopyChipButton
+            Icon={MessageSquareText}
+            text="Giá & link"
+            emptyTitle="Sản phẩm đang ẩn hoặc hết hàng"
+            value={createPriceLinkMessage(product, productTypes)}
+          />
+          <button className="admin-chip-button" type="button" onClick={onEditPatterns}>
+            <Shirt size={14} aria-hidden="true" />
+            Tồn kho
+          </button>
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
 function AdminProductTypeDetail({
   productType,
   productTypeCount,
   products,
+  allProducts,
+  productTypes,
+  onAddProduct,
+  onSelectProduct,
+  onEditProductPatterns,
   fabrics,
   onPreviewImage,
   onRemoveProductType,
@@ -558,6 +612,11 @@ function AdminProductTypeDetail({
   productType: ProductType;
   productTypeCount: number;
   products: Product[];
+  allProducts: Product[];
+  productTypes: ProductType[];
+  onAddProduct: () => void;
+  onSelectProduct: (productId: string) => void;
+  onEditProductPatterns: (productId: string) => void;
   /** The shop's fabrics: the type ticks the ones it is sewn in and prices each. */
   fabrics: Fabric[];
   onPreviewImage: (image: GalleryImage) => void;
@@ -588,6 +647,20 @@ function AdminProductTypeDetail({
       ),
     );
   };
+
+  const isOffShelf = (product: Product) => product.active === false || !isProductInStock(product);
+  const sellingProducts = products.filter((product) => !isOffShelf(product));
+  const offShelfProducts = products.filter(isOffShelf);
+  const renderProductRow = (product: Product) => (
+    <AdminProductRow
+      key={product.id}
+      product={product}
+      products={allProducts}
+      productTypes={productTypes}
+      onSelect={() => onSelectProduct(product.id)}
+      onEditPatterns={() => onEditProductPatterns(product.id)}
+    />
+  );
 
   return (
     <section className="product-type-detail-panel" aria-label={`Sản phẩm ${productType.name}`}>
@@ -678,6 +751,34 @@ function AdminProductTypeDetail({
         </div>
       </section>
 
+      {/* The type's products, to open or restock without going back to "Sản phẩm". */}
+      <section className="admin-card product-type-products">
+        <div className="product-type-products-head">
+          <strong>Sản phẩm ({products.length})</strong>
+          <button className="admin-button small primary" type="button" onClick={onAddProduct}>
+            <Plus size={15} aria-hidden="true" />
+            Thêm
+          </button>
+        </div>
+        {sellingProducts.length > 0 ? (
+          <div className="admin-product-master-list compact">{sellingProducts.map(renderProductRow)}</div>
+        ) : (
+          <p className="admin-type-empty-text">
+            {products.length > 0 ? "Không có sản phẩm đang bán trong loại này." : "Chưa có sản phẩm trong loại này."}
+          </p>
+        )}
+        {/* Hidden and sold-out products sit at the bottom, folded away until needed. */}
+        {offShelfProducts.length > 0 ? (
+          <details className="product-type-off-shelf">
+            <summary>
+              <span>Ẩn / hết hàng ({offShelfProducts.length})</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="admin-product-master-list compact">{offShelfProducts.map(renderProductRow)}</div>
+          </details>
+        ) : null}
+      </section>
+
     </section>
   );
 }
@@ -717,7 +818,7 @@ function AdminProductDetail({
   onUpdatePattern: (productId: string, patternId: string, patch: Partial<ProductPattern>) => void;
   onUpdateProduct: (productId: string, patch: Partial<Product>) => void;
   onUploadImage: (file: File, folder: string, onUploaded: (url: string) => void) => void;
-  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => void;
+  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => Promise<void> | void;
 }) {
   const availablePatternCount = getAvailablePatternCount(product);
   const shopeeUrl = getShopeeUrl(product.shopeeUrl);
@@ -920,12 +1021,13 @@ function AdminPatternEditor({
   onTogglePatternSize: (productId: string, pattern: ProductPattern, sizeId: SizeId) => void;
   onUpdatePattern: (productId: string, patternId: string, patch: Partial<ProductPattern>) => void;
   onUploadImage: (file: File, folder: string, onUploaded: (url: string) => void) => void;
-  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => void;
+  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => Promise<void> | void;
 }) {
+  const { pendingPreviews, trackUpload } = usePendingUploads();
   return (
     <section className="admin-card">
       <h3>Họa tiết &amp; size</h3>
-      {product.patterns.length > 0 ? (
+      {product.patterns.length > 0 || pendingPreviews.length > 0 ? (
         <div className="pattern-row-list">
           {product.patterns.map((pattern, patternIndex) => (
             <article className="pattern-row" key={pattern.id}>
@@ -1008,6 +1110,12 @@ function AdminPatternEditor({
               </div>
             </article>
           ))}
+          {pendingPreviews.map((src) => (
+            <article className="pattern-row is-uploading" key={src} aria-busy="true">
+              <UploadingThumb src={src} />
+              <span className="admin-uploading-text">Đang tải ảnh lên…</span>
+            </article>
+          ))}
         </div>
       ) : null}
       <label className="admin-button small full-width file-button">
@@ -1020,12 +1128,40 @@ function AdminPatternEditor({
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             if (files.length === 0) return;
-            onUploadImages(files, `patterns/${product.id}`, (urls) => onAddPatterns(product.id, urls));
+            trackUpload(files, () => onUploadImages(files, `patterns/${product.id}`, (urls) => onAddPatterns(product.id, urls)));
             event.target.value = "";
           }}
         />
       </label>
     </section>
+  );
+}
+
+/**
+ * Placeholders while picked photos upload: each shows its own local preview, dimmed with a spinner,
+ * until the upload finishes and the real image takes its place.
+ */
+function usePendingUploads() {
+  const [pendingPreviews, setPendingPreviews] = useState<string[]>([]);
+  const trackUpload = async (files: File[], upload: () => Promise<void> | void) => {
+    const previews = files.map((file) => URL.createObjectURL(file));
+    setPendingPreviews((current) => [...current, ...previews]);
+    try {
+      await upload();
+    } finally {
+      setPendingPreviews((current) => current.filter((src) => !previews.includes(src)));
+      previews.forEach((src) => URL.revokeObjectURL(src));
+    }
+  };
+  return { pendingPreviews, trackUpload };
+}
+
+function UploadingThumb({ src }: { src: string }) {
+  return (
+    <span className="pattern-thumb-field admin-uploading-thumb">
+      <img src={src} alt="" />
+      <span className="admin-uploading-spinner" aria-hidden="true" />
+    </span>
   );
 }
 
@@ -1046,12 +1182,13 @@ function AdminModelImageEditor({
   onReorderModelImage: (productId: string, imageId: string, direction: -1 | 1) => void;
   onUpdateModelImage: (productId: string, imageId: string, patch: Partial<ProductImage>) => void;
   onUploadImage: (file: File, folder: string, onUploaded: (url: string) => void) => void;
-  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => void;
+  onUploadImages: (files: File[], folder: string, onUploaded: (urls: string[]) => void) => Promise<void> | void;
 }) {
+  const { pendingPreviews, trackUpload } = usePendingUploads();
   return (
     <section className="admin-card">
       <h3>Ảnh mẫu &amp; chi tiết</h3>
-      {product.modelImages.length > 0 ? (
+      {product.modelImages.length > 0 || pendingPreviews.length > 0 ? (
         <div className="admin-image-wrap">
           {product.modelImages.map((image, imageIndex) => (
             <div className="admin-image-wrap-item" key={image.id}>
@@ -1094,6 +1231,11 @@ function AdminModelImageEditor({
               </div>
             </div>
           ))}
+          {pendingPreviews.map((src) => (
+            <div className="admin-image-wrap-item is-uploading" key={src} aria-busy="true">
+              <UploadingThumb src={src} />
+            </div>
+          ))}
         </div>
       ) : null}
       <label className="admin-button small full-width file-button">
@@ -1106,7 +1248,7 @@ function AdminModelImageEditor({
           onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             if (files.length === 0) return;
-            onUploadImages(files, `models/${product.id}`, (urls) => onAddModelImages(product.id, urls));
+            trackUpload(files, () => onUploadImages(files, `models/${product.id}`, (urls) => onAddModelImages(product.id, urls)));
             event.target.value = "";
           }}
         />

@@ -10,6 +10,7 @@ import {
   getProductType,
   getProductTypeName,
   getProductTypeSizeChartImage,
+  getProductTypeSlug,
   getStorefrontProducts,
 } from "../catalog/catalogUtils";
 import type { StorefrontCatalog } from "../catalog/useStorefrontCatalog";
@@ -41,7 +42,7 @@ import { getProductGalleryImages, getVisibleProducts } from "./storefrontGallery
 import type { GalleryImage, ShareChannel } from "./storefrontTypes";
 import { openMessage } from "../../config/messageLinks";
 import { getSupabaseImageSrc, getSupabaseImageSrcSet } from "../../shared/utils/image";
-import type { Product, SizeId } from "../../types/catalog";
+import type { Product, ProductType, SizeId } from "../../types/catalog";
 
 /** Commands a host (the 3D shop) uses to drive the storefront instead of URLs. */
 export type StorefrontController = {
@@ -147,9 +148,21 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
         .filter((group) => group.products.length > 0),
     [catalogProductTypes, storefrontProducts],
   );
+  // "/tay-ngan-quan-dui": one link to every product of a type. Checked before products, so a type
+  // never loses its address to an old product link that happened to spell the same.
+  const selectedTypeGroup = useMemo(
+    () =>
+      selectedProductSlug
+        ? productTypeGroups.find(({ productType }) => getProductTypeSlug(productType) === selectedProductSlug) ?? null
+        : null,
+    [productTypeGroups, selectedProductSlug],
+  );
   const selectedProductMatch = useMemo(
-    () => (selectedProductSlug ? findProductBySlug(storefrontProducts, catalogProductTypes, selectedProductSlug) : null),
-    [catalogProductTypes, selectedProductSlug, storefrontProducts],
+    () =>
+      selectedProductSlug && !selectedTypeGroup
+        ? findProductBySlug(storefrontProducts, catalogProductTypes, selectedProductSlug)
+        : null,
+    [catalogProductTypes, selectedProductSlug, selectedTypeGroup, storefrontProducts],
   );
   const selectedProduct = selectedProductMatch?.product ?? null;
   const popularProducts = useMemo(
@@ -254,10 +267,21 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
     }, 240);
   };
   const openProduct = (product: Product) => {
-    if (!selectedProduct) {
+    if (!selectedProduct && !selectedTypeGroup) {
       homeScrollYRef.current = getScrollTop();
     }
     const slug = getProductSlug(product, catalogProductTypes);
+    setSelectedProductSlug(slug);
+    setIsPageOpen(true);
+    if (!isScene) window.history.pushState(null, "", `/${slug}`);
+    scrollPageTo(0);
+  };
+  const openProductType = (productType: ProductType) => {
+    setIsSidebarOpen(false);
+    if (!selectedProduct && !selectedTypeGroup) {
+      homeScrollYRef.current = getScrollTop();
+    }
+    const slug = getProductTypeSlug(productType);
     setSelectedProductSlug(slug);
     setIsPageOpen(true);
     if (!isScene) window.history.pushState(null, "", `/${slug}`);
@@ -275,7 +299,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
   };
   const goHeaderHome = () => {
     setIsSidebarOpen(false);
-    if (selectedProduct) {
+    if (selectedProduct || selectedTypeGroup) {
       closeProduct();
       return;
     }
@@ -298,7 +322,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
       setSceneScrollRequest((request) => request + 1);
       return;
     }
-    if (selectedProduct) {
+    if (selectedProduct || selectedTypeGroup) {
       setSelectedProductSlug(null);
       window.history.pushState(null, "", "/");
       window.requestAnimationFrame(() => scrollToHomeSection(sectionId));
@@ -521,8 +545,8 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
 
   useEffect(() => {
     if (isScene) return;
-    applyStorefrontPageMeta(selectedProduct, catalogProductTypes, catalogProducts);
-  }, [catalogProductTypes, catalogProducts, isScene, selectedProduct]);
+    applyStorefrontPageMeta(selectedProduct, catalogProductTypes, catalogProducts, selectedTypeGroup);
+  }, [catalogProductTypes, catalogProducts, isScene, selectedProduct, selectedTypeGroup]);
 
   useEffect(() => {
     if (isScene || !("scrollRestoration" in window.history)) return;
@@ -726,7 +750,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
         ) : null}
 
         {/* One-line invitation to tour the 3D shop, on the featured rail's background (home list only, not inside the 3D shop). */}
-        {!isScene && !selectedProduct ? (
+        {!isScene && !selectedProduct && !selectedTypeGroup ? (
           <a className="store3d-invite" href={shopConfig.sites.store3d}>
             <Sparkles className="store3d-invite-spark" size={16} aria-hidden="true" />
             <span className="store3d-invite-text">
@@ -742,7 +766,25 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
 
         {catalogLoadState === "loading" ? <ProductGridSkeleton /> : null}
 
-        {catalogLoadState !== "loading" && !selectedProduct ? (
+        {catalogLoadState !== "loading" && selectedTypeGroup ? (
+          <>
+            <div className="shop-product-topbar">
+              <button className="shop-back" type="button" onClick={closeProduct}>
+                <ChevronLeft size={18} aria-hidden="true" />
+                Tất cả sản phẩm
+              </button>
+            </div>
+            <ProductGrid
+              title={getProductTypeName(selectedTypeGroup.productType)}
+              allProducts={catalogProducts}
+              products={selectedTypeGroup.products}
+              productTypes={catalogProductTypes}
+              onProductOpen={openProduct}
+            />
+          </>
+        ) : null}
+
+        {catalogLoadState !== "loading" && !selectedProduct && !selectedTypeGroup ? (
           <>
             {popularProducts.length > 0 ? (
               <ProductRail
@@ -827,9 +869,18 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
             {productTypeGroups.map(({ productType, products }) =>
               products.length > 1 ? (
                 <details className="sidebar-product-type" key={productType.id}>
-                  <summary>
+                  {/* The name opens the type's own page; only the arrow expands its products. */}
+                  <summary
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest(".sidebar-type-toggle")) return;
+                      event.preventDefault();
+                      openProductType(productType);
+                    }}
+                  >
                     <span>{getProductTypeName(productType)}</span>
-                    <ChevronDown size={15} aria-hidden="true" />
+                    <span className="sidebar-type-toggle" aria-label={`Xem các mẫu ${getProductTypeName(productType)}`}>
+                      <ChevronDown size={15} aria-hidden="true" />
+                    </span>
                   </summary>
                   {products.map((product) => (
                     <button type="button" key={product.id} onClick={() => { setIsSidebarOpen(false); openProduct(product); }}>

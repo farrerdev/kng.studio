@@ -1777,6 +1777,18 @@
   padding-left: 28px;
 }
 
+/* The arrow alone expands a type's products; the name beside it opens the type's page. */
+.storefront-sidebar-nav .sidebar-type-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: -4px -8px -4px 0;
+  border-left: 1px solid var(--store-line, rgba(0, 0, 0, 0.08));
+}
+
 .storefront .storefront-product-card {
   color: var(--store-ink);
 }

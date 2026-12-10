@@ -3,6 +3,8 @@ import {
   getProductPrice,
   getProductSlug,
   getProductTitle,
+  getProductTypeName,
+  getProductTypeSlug,
 } from "../catalog/catalogUtils";
 import { getSupabaseImageSrc } from "../../shared/utils/image";
 import { formatPrice } from "../../shared/utils/money";
@@ -28,6 +30,27 @@ function createProductPageMeta(product: Product, productTypes: ProductType[], pr
     image: getAbsolutePreviewImageSrc(coverImage.src),
     imageAlt: coverImage.alt || productTitle,
     type: "product",
+    twitterCard: "summary_large_image",
+  };
+}
+
+type TypePage = { productType: ProductType; products: Product[] };
+
+function createProductTypePageMeta({ productType, products: typeProducts }: TypePage, productTypes: ProductType[], products: Product[]) {
+  const typeName = getProductTypeName(productType);
+  const prices = typeProducts
+    .map((product) => Number(getProductPrice(product, productTypes).replace(/[^0-9]/g, "")))
+    .filter((price) => price > 0);
+  const lowestPrice = prices.length > 0 ? formatPrice(String(Math.min(...prices))) : "";
+  const coverImage = typeProducts[0] ? getProductCoverImage(typeProducts[0], productTypes, products) : null;
+
+  return {
+    title: `${typeName} | KNG.studio`,
+    description: `${typeName} - ${typeProducts.length} mẫu${lowestPrice ? `, giá từ ${lowestPrice}` : ""}. Xem mẫu còn hàng, size và nhắn KNG.studio để chốt đơn.`,
+    url: `${SITE_URL}/${getProductTypeSlug(productType)}`,
+    image: coverImage ? getAbsolutePreviewImageSrc(coverImage.src) : DEFAULT_PAGE_IMAGE,
+    imageAlt: coverImage?.alt || typeName,
+    type: "website",
     twitterCard: "summary_large_image",
   };
 }
@@ -61,10 +84,17 @@ function updateCanonical(href: string) {
   canonical.href = href;
 }
 
-export function applyStorefrontPageMeta(product: Product | null, productTypes: ProductType[], products: Product[]) {
+export function applyStorefrontPageMeta(
+  product: Product | null,
+  productTypes: ProductType[],
+  products: Product[],
+  typePage: TypePage | null = null,
+) {
   const pageMeta = product
     ? createProductPageMeta(product, productTypes, products)
-    : {
+    : typePage
+      ? createProductTypePageMeta(typePage, productTypes, products)
+      : {
         title: DEFAULT_PAGE_TITLE,
         description: DEFAULT_PAGE_DESCRIPTION,
         url: `${SITE_URL}/`,
