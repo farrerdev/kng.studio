@@ -11,6 +11,7 @@ import {
   fitFabricLines,
   formatMeters,
   getBatchTotals,
+  getBatchProductBreakdown,
   formatFabricGap,
   getFabricGap,
   getFabricNumbers,
@@ -137,6 +138,7 @@ export function FabricPlanEditor({
     return gap?.isWarning ? [`${numbers.get(fabric.id) ?? ""}. ${getFabricLabel(fabric)} (${formatFabricGap(gap)})`.replace(/^\. /, "")] : [];
   });
   const batchTotals = getBatchTotals(plan, garments);
+  const productBreakdown = getBatchProductBreakdown(plan, garments);
   const sortedTotals = totalsSort
     ? [...batchTotals].sort((a, b) => {
         const order =
@@ -331,7 +333,7 @@ export function FabricPlanEditor({
               Không copy tự động được, tin nhắn đã được bôi đen, hãy copy thủ công.
             </p>
           ) : null}
-          <label className="fabric-check" title="Số mét trong ngoặc cộng lại bằng cả cây vải; tắt để in đúng số cần. Dư hoặc thiếu trên 2m ghi cạnh tên vải.">
+          <label className="fabric-check" title="Số mét trong ngoặc cộng lại bằng cả cây vải khi chỉ dư tới 2m; tắt để in đúng số cần. Dư hoặc thiếu trên 2m không chia, ghi cạnh tên vải.">
             <input
               type="checkbox"
               checked={plan.spreadLeftover}
@@ -346,6 +348,53 @@ export function FabricPlanEditor({
             value={plan.note}
             onChange={(event) => onChangePlan((current) => ({ ...current, note: event.target.value }))}
           />
+          {productBreakdown.length > 0 ? (
+            <details className="fabric-batch-totals" open>
+              <summary>
+                <h3>Chi tiết theo sản phẩm</h3>
+                <span className="fabric-muted">{productBreakdown.length} mẫu</span>
+              </summary>
+              <div className="fabric-table-wrap">
+                <table className="fabric-totals fabric-type-totals">
+                  <thead>
+                    <tr>
+                      <th>Sản phẩm · vải</th>
+                      {sizeOptions.map((size) => (
+                        <th key={size.id}>S{size.id}</th>
+                      ))}
+                      <th>Bộ</th>
+                      <th>S1/S2</th>
+                    </tr>
+                  </thead>
+                  {productBreakdown.map((group) => (
+                    <tbody key={group.garment.id}>
+                      <tr className="fabric-type-row">
+                        <td>
+                          {group.garment.name}
+                          <span className="fabric-muted"> · {group.rows.length} vải</span>
+                        </td>
+                        {sizeOptions.map((size) => (
+                          <td key={size.id}>{group.quantities[size.id]}</td>
+                        ))}
+                        <td>{group.sets}</td>
+                        <td>{formatSizeRatio(group.quantities)}</td>
+                      </tr>
+                      {group.rows.map((row) => (
+                        <tr key={row.fabricName} className="fabric-type-detail">
+                          <td>{row.fabricName}</td>
+                          {sizeOptions.map((size) => (
+                            <td key={size.id}>{row.quantities[size.id] || "–"}</td>
+                          ))}
+                          <td>{row.sets}</td>
+                          <td className="fabric-muted">{formatSizeRatio(row.quantities)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
+                </table>
+              </div>
+            </details>
+          ) : null}
           {batchTotals.length > 0 ? (
             <details className="fabric-batch-totals" open>
               <summary>

@@ -168,9 +168,13 @@ function splitWhole(total: number, weights: number[]) {
   return floors.map((value) => roundTo(value * unit, unit));
 }
 
-/** Metres printed after each line: the exact need, or the whole roll spread over the lines when asked. */
+/**
+ * Metres printed after each line: the exact need, or the whole roll spread over the lines when asked. Only a small
+ * leftover (up to FABRIC_GAP_LIMIT) is spread: a big one stays out of the lines and is written next to the fabric
+ * name instead ("100m … (dư 40m)" with a line of 60, not 100).
+ */
 export function getPrintedLineMeters(fabric: FabricRoll, summary: FabricSummary, spreadLeftover: boolean) {
-  if (spreadLeftover && summary.used > 0 && summary.leftover >= -EPSILON) {
+  if (spreadLeftover && summary.used > 0 && summary.leftover >= -EPSILON && summary.leftover <= FABRIC_GAP_LIMIT + EPSILON) {
     return splitWhole(fabric.meters, summary.lineMeters);
   }
   return summary.lineMeters.map((meters) => roundTo(meters, 0.1));
@@ -316,6 +320,47 @@ export function getBatchTotals(plan: FabricPlan, garments: FabricGarment[]) {
       return { garment, quantities, sets };
     })
     .filter((row) => row.sets > 0);
+}
+
+export type BatchProductRow = {
+  fabricName: string;
+  quantities: SizeAmounts;
+  sets: number;
+};
+
+export type BatchProductGroup = {
+  garment: FabricGarment;
+  quantities: SizeAmounts;
+  sets: number;
+  rows: BatchProductRow[];
+};
+
+/**
+ * The batch by product (each neck style on its own): which fabrics (colours) it is sewn in, with sets per size. Products in catalog order, fabrics in the batch's order; the same fabric twice is one row.
+ */
+export function getBatchProductBreakdown(plan: FabricPlan, garments: FabricGarment[]): BatchProductGroup[] {
+  const groups = new Map<string, BatchProductGroup>();
+  garments.forEach((garment) => groups.set(garment.id, { garment, quantities: emptySizeAmounts(), sets: 0, rows: [] }));
+  plan.fabrics.forEach((fabric) => {
+    const fabricName = fabric.name.trim() || "vải chưa đặt tên";
+    fabric.lines.forEach((line) => {
+      const group = groups.get(line.productId);
+      const sets = getLineSets(line);
+      if (!group || sets <= 0) return;
+      let row = group.rows.find((item) => item.fabricName === fabricName);
+      if (!row) {
+        row = { fabricName, quantities: emptySizeAmounts(), sets: 0 };
+        group.rows.push(row);
+      }
+      FABRIC_SIZE_IDS.forEach((sizeId) => {
+        row!.quantities[sizeId] += line.quantities[sizeId] || 0;
+        group.quantities[sizeId] += line.quantities[sizeId] || 0;
+      });
+      row.sets += sets;
+      group.sets += sets;
+    });
+  });
+  return [...groups.values()].filter((group) => group.sets > 0);
 }
 
 /** Product types used in the batch that still have no metres per set. */

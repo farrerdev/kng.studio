@@ -372,6 +372,19 @@
   color: var(--ink, currentColor);
 }
 
+.fabric-type-totals .fabric-type-row td {
+  padding-top: 8px;
+  font-weight: 700;
+}
+
+.fabric-type-totals .fabric-type-detail td:first-child {
+  padding-left: 12px;
+}
+
+.fabric-type-totals .fabric-type-detail td {
+  font-size: 0.78rem;
+}
+
 .fabric-totals tfoot td {
   border-bottom: 0;
   font-weight: 700;
