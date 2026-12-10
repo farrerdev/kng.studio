@@ -13,7 +13,9 @@ export async function GET() {
 
   try {
     const read = (table, query) => fetchSupabaseRows(supabaseUrl, supabaseAnonKey, table, query);
-    const [productTypes, products, patterns, images, shopInfoRows] = await Promise.all([
+    const [fabrics, productTypes, products, patterns, images, shopInfoRows] = await Promise.all([
+      // Optional: missing until the product fabrics migration is applied; the app uses its seeded fabrics.
+      read("fabrics", "select=*&order=sort_order.asc").catch(() => null),
       read("product_types", "select=*&order=sort_order.asc"),
       read("products", "select=*&active=eq.true&order=sort_order.asc"),
       read("product_patterns", "select=*&order=sort_order.asc"),
@@ -26,7 +28,7 @@ export async function GET() {
     ]);
 
     return jsonResponse(
-      { productTypes, products, patterns, images, shopInfo: shopInfoRows[0] ?? null, storageModelImages, popularity },
+      { fabrics, productTypes, products, patterns, images, shopInfo: shopInfoRows[0] ?? null, storageModelImages, popularity },
       { status: 200, cacheable: true },
     );
   } catch (error) {

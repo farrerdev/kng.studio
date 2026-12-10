@@ -2,8 +2,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   buildPreviewEntries,
+  fetchFabricNames,
   fetchPreviewCatalog,
   getPreviewSignature,
+  getProductSlug,
+  normalizeFabrics,
   renderProductPreviewHtml,
 } from "../lib/productPreview.mjs";
 
@@ -59,10 +62,11 @@ async function fetchCatalog() {
     fetchSupabaseRows("product_patterns", "select=*&order=sort_order.asc"),
   ]);
 
+  const fabricNames = await fetchFabricNames(supabaseUrl, supabaseAnonKey);
   const productTypes =
     productTypeRows.length > 0
-      ? productTypeRows.map((productType) => mapProductTypeRow(productType, productRows))
-      : deriveProductTypes(productRows);
+      ? productTypeRows.map((productType) => mapProductTypeRow(productType, productRows, fabricNames))
+      : deriveProductTypes(productRows, fabricNames);
 
   return {
     productTypes,
@@ -74,6 +78,7 @@ async function fetchCatalog() {
       return {
         id: product.id,
         productTypeId,
+        fabricId: product.fabric_id ?? productType?.fabrics[0]?.id ?? null,
         name: product.product_type_id ? product.name : legacyTitle.productName,
         price: productType?.price ?? product.price,
         fit: product.fit,
@@ -128,35 +133,13 @@ function loadLocalEnv() {
   });
 }
 
-function getProductTitle(product, productTypes) {
-  const productType = productTypes.find((type) => type.id === product.productTypeId);
-  const typeName = productType?.name.trim() || "Loại sản phẩm";
-  const productName = product.name.trim();
-  return productName ? `${typeName} - ${productName}` : typeName;
-}
-
-function slugify(value) {
-  const slug = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "d")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug || "san-pham";
-}
-
-function getProductSlug(product, productTypes) {
-  return slugify(getProductTitle(product, productTypes) || product.id);
-}
-
-function mapProductTypeRow(productType, products) {
+function mapProductTypeRow(productType, products, fabricNames) {
   const firstProduct = products.find((product) => product.product_type_id === productType.id);
   return {
     id: productType.id,
     name: productType.name,
     price: productType.price,
+    fabrics: normalizeFabrics(productType.fabrics, productType.price, fabricNames),
     sizeChartImage: {
       id: `${productType.id}-size-chart`,
       src: productType.size_chart_image_src || firstProduct?.size_chart_image_src || "",
@@ -183,7 +166,7 @@ function splitLegacyTitle(name) {
   };
 }
 
-function deriveProductTypes(products) {
+function deriveProductTypes(products, fabricNames) {
   const productTypes = new Map();
   products.forEach((product) => {
     const legacyTitle = splitLegacyTitle(product.name);
@@ -193,6 +176,7 @@ function deriveProductTypes(products) {
         id,
         name: legacyTitle.typeName,
         price: product.price,
+        fabrics: normalizeFabrics(null, product.price, fabricNames),
       });
     }
   });

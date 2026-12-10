@@ -424,6 +424,7 @@
 .admin-form-grid textarea,
 .admin-form-grid select,
 .product-type-row input,
+.product-type-fabric-row input:not([type="checkbox"]),
 .pattern-row-main input {
   width: 100%;
   min-width: 0;
@@ -951,10 +952,113 @@
 }
 
 .product-type-row.detail {
-  grid-template-columns: 64px minmax(0, 1fr) minmax(128px, 0.46fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   align-items: end;
   padding: 0;
   background: transparent;
+}
+
+/* A type's fabrics, one row each: name, price, delete. */
+.product-type-fabrics {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.product-type-fabric-head,
+.product-type-fabric-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 0.5fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.product-type-fabric-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.product-type-fabric-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.product-type-fabric-check:has(input:disabled) {
+  cursor: default;
+}
+
+.product-type-fabric-row.is-off .product-type-fabric-check span {
+  color: var(--muted);
+}
+
+.product-type-fabric-row input:disabled:not([type="checkbox"]) {
+  background: transparent;
+  border-style: dashed;
+}
+
+.product-type-fabric-hint,
+.admin-fabric-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* Admin "Chất vải": one card per fabric. */
+.admin-fabric-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.admin-fabric-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-fabric-card-head > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-fabric-card-head small,
+.admin-fabric-message {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.admin-fabric-message {
+  margin: 0 0 10px;
+}
+
+.admin-fabric-card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-fabric-card-actions .icon-button {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+.admin-fabric-card-actions .icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.product-type-fabric-head span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .product-type-image-field {
@@ -1196,6 +1300,7 @@
 .admin-form-grid textarea,
 .admin-form-grid select,
 .product-type-row input,
+.product-type-fabric-row input:not([type="checkbox"]),
 .pattern-row-main input,
 .pattern-name-field {
   border-color: var(--line);

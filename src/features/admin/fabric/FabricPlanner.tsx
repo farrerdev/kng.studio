@@ -3,7 +3,7 @@ import { AlertCircle, Check, ChevronLeft, FileDown, Loader2, Undo2, X } from "lu
 import { getFabricPath, getFabricRouteFromPath, type FabricRoute } from "../../../app/routes";
 import { LoadingPanel } from "../../../shared/components/LoadingPanel";
 import type { Product, ProductType } from "../../../types/catalog";
-import { getProductTitle } from "../../catalog/catalogUtils";
+import { getProductTitle, getProductTypeName } from "../../catalog/catalogUtils";
 import {
   deleteFabricPlanFromDb,
   FABRIC_MIGRATION_FILE,
@@ -69,7 +69,7 @@ function groupGarments(garments: FabricGarment[], productTypes: ProductType[]): 
   return productTypes
     .map((productType) => ({
       typeId: productType.id,
-      typeName: productType.name.trim() || "Loại sản phẩm",
+      typeName: getProductTypeName(productType),
       garments: garments.filter((garment) => garment.typeId === productType.id),
     }))
     .filter((group) => group.garments.length > 0);

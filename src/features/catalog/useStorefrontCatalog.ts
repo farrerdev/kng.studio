@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isSupabaseConfigured } from "../../lib/supabaseConfig";
-import type { Product, ProductImage, ProductType } from "../../types/catalog";
+import type { Fabric, Product, ProductImage, ProductType } from "../../types/catalog";
 import { fallbackCatalog, type CatalogData } from "./catalogRows";
 import { fetchStorefrontCatalog, readCachedCatalog } from "./storefrontCatalog";
 
@@ -8,6 +8,8 @@ export type CatalogLoadState = "loading" | "ready" | "error";
 
 /** What the storefront renders from: the public catalog plus how far it got loading. */
 export type StorefrontCatalog = {
+  /** The shop's fabrics, for the "Vải … là gì?" sections. */
+  fabrics: Fabric[];
   productTypes: ProductType[];
   products: Product[];
   popularity: Record<string, number>;
@@ -17,6 +19,7 @@ export type StorefrontCatalog = {
 
 export function toStorefrontCatalog(catalog: CatalogData, loadState: CatalogLoadState = "ready"): StorefrontCatalog {
   return {
+    fabrics: catalog.fabrics,
     productTypes: catalog.productTypes,
     products: catalog.products,
     popularity: catalog.popularity ?? {},
@@ -25,7 +28,7 @@ export function toStorefrontCatalog(catalog: CatalogData, loadState: CatalogLoad
   };
 }
 
-const EMPTY_CATALOG: StorefrontCatalog = { productTypes: [], products: [], popularity: {}, shopInfoImage: null, loadState: "loading" };
+const EMPTY_CATALOG: StorefrontCatalog = { fabrics: [], productTypes: [], products: [], popularity: {}, shopInfoImage: null, loadState: "loading" };
 
 /**
  * Storefront catalog: paints the visitor's last-seen catalog immediately, then swaps in a fresh copy.

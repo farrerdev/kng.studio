@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
 import { formatPrice } from "../../../shared/utils/money";
 import type { Product, ProductType } from "../../../types/catalog";
-import { getProductPrice } from "../../catalog/catalogUtils";
+import { getProductPrice, getProductTitle } from "../../catalog/catalogUtils";
 import { CART_STORAGE_KEY } from "../storefrontConstants";
 import { loadStoredCartItems } from "./cartStorage";
 import type { CartItem } from "./cartTypes";
@@ -105,7 +105,8 @@ export function useStoredCart(catalog: CatalogInput): [CartItem[], Dispatch<SetS
     setCartItems((current) => [...current, ...items]);
   }, [catalogReady, productTypes, products]);
 
-  // Stored lines keep the price they were added at; follow the catalog when a price or discount changes.
+  // Stored lines keep the price and name they were added at; follow the catalog when a price, discount
+  // or title (e.g. a type's fabric) changes.
   useEffect(() => {
     if (!catalogReady) return;
     setCartItems((current) => {
@@ -115,9 +116,10 @@ export function useStoredCart(catalog: CatalogInput): [CartItem[], Dispatch<SetS
         if (!product) return item;
         const price = formatPrice(getProductPrice(product, productTypes));
         const listPrice = getCartListPrice(product, productTypes);
-        if (price === item.price && listPrice === item.listPrice) return item;
+        const productName = getProductTitle(product, productTypes);
+        if (price === item.price && listPrice === item.listPrice && productName === item.productName) return item;
         changed = true;
-        return { ...item, price, listPrice };
+        return { ...item, price, listPrice, productName };
       });
       return changed ? next : current;
     });

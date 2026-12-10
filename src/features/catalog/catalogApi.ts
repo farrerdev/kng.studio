@@ -1,10 +1,11 @@
 import { requestPreviewRebuild } from "./previewRebuild";
 import { isSupabaseConfigured, supabase, supabaseConfig } from "../../lib/supabase";
-import type { Product, ProductImage, ProductType } from "../../types/catalog";
+import type { Fabric, Product, ProductImage, ProductType } from "../../types/catalog";
 import {
   fallbackCatalog,
   mapCatalogRows,
   type CatalogData,
+  type FabricRow,
   type PatternRow,
   type PopularityRow,
   type ProductImageRow,
@@ -14,6 +15,8 @@ import {
 } from "./catalogRows";
 import { removeProductPreviewImages } from "./productPreviewImage";
 import { getShopeeUrl } from "./shopeeUrl";
+import { getProductListPrice } from "./catalogUtils";
+import { toStoredTypeFabrics } from "./fabrics";
 
 export { fallbackCatalog, type CatalogData };
 
@@ -28,7 +31,9 @@ export async function fetchCatalog({ includeInactive = false }: { includeInactiv
     return fallbackCatalog;
   }
 
-  const [productTypesResult, productsResult, patternsResult, imagesResult, shopInfoResult, popularityResult] = await Promise.all([
+  const [fabricsResult, productTypesResult, productsResult, patternsResult, imagesResult, shopInfoResult, popularityResult] = await Promise.all([
+    // Optional: missing until the product fabrics migration is applied; the seeded fabrics stand in.
+    supabase.from("fabrics").select("*").order("sort_order"),
     supabase.from("product_types").select("*").order("sort_order"),
     includeInactive
       ? supabase.from("products").select("*").order("sort_order")
@@ -52,6 +57,7 @@ export async function fetchCatalog({ includeInactive = false }: { includeInactiv
     imageRows.length === 0 ? await fetchStorageModelImages(productRows.map((product) => product.id)) : new Map();
 
   return mapCatalogRows({
+    fabrics: fabricsResult.error ? null : ((fabricsResult.data ?? []) as FabricRow[]),
     productTypes: (productTypesResult.data ?? []) as ProductTypeRow[],
     products: productRows,
     patterns: (patternsResult.data ?? []) as PatternRow[],
@@ -176,7 +182,16 @@ export async function patchCatalogProductType({
     if (!baselineProductType || current !== baseline) patch[key] = current;
   };
   setField("name", productType.name, baselineProductType?.name);
-  setField("price", productType.price, baselineProductType?.price);
+  // The type's price follows its first fabric's, for readers that don't know fabrics.
+  const typePrice = productType.fabrics[0]?.price.trim() || productType.price;
+  const baselineTypePrice = baselineProductType
+    ? baselineProductType.fabrics[0]?.price.trim() || baselineProductType.price
+    : undefined;
+  setField("price", typePrice, baselineTypePrice);
+  const storedFabrics = toStoredTypeFabrics(productType.fabrics);
+  if (!baselineProductType || JSON.stringify(storedFabrics) !== JSON.stringify(toStoredTypeFabrics(baselineProductType.fabrics))) {
+    patch.fabrics = storedFabrics;
+  }
   setField("cover_image_src", productType.coverImage.src, baselineProductType?.coverImage.src);
   setField("cover_image_alt", productType.coverImage.alt, baselineProductType?.coverImage.alt);
   setField("size_chart_image_src", productType.sizeChartImage.src, baselineProductType?.sizeChartImage.src);
@@ -274,7 +289,7 @@ export async function patchCatalogProduct({
 
   const currentShopeeUrl = getShopeeUrl(product.shopeeUrl) ?? "";
   const baselineShopeeUrl = getShopeeUrl(baselineProduct?.shopeeUrl) ?? "";
-  const currentPrice = productType.price || product.price;
+  const currentPrice = getProductListPrice(product, [productType]);
   const productPatch: Record<string, unknown> = {};
   const setProductField = (key: string, current: unknown, baseline: unknown) => {
     if (!baselineProduct || current !== baseline) productPatch[key] = current;
@@ -282,6 +297,7 @@ export async function patchCatalogProduct({
 
   setProductField("product_type_id", product.productTypeId, baselineProduct?.productTypeId);
   setProductField("name", product.name, baselineProduct?.name);
+  setProductField("fabric_id", product.fabricId ?? null, baselineProduct?.fabricId ?? null);
   setProductField("price", currentPrice, baselineProduct?.price);
   setProductField("fit", product.fit, baselineProduct?.fit);
   setProductField("material", product.material, baselineProduct?.material);
@@ -368,3 +384,33 @@ export async function uploadCatalogImage(file: File, folder: string): Promise<st
 }
 
 export { isSupabaseConfigured };
+
+/**
+ * Saves the shop's fabric list as shown (order included) and deletes the ones taken out. The admin
+ * only lets a fabric go once no product type uses it.
+ */
+export async function saveFabricLibrary(fabrics: Fabric[], baselineFabrics: Fabric[]) {
+  if (!supabase) {
+    throw new Error("Supabase is not configured.");
+  }
+
+  const rows = fabrics.map((fabric, index) => ({
+    id: fabric.id,
+    name: fabric.name.trim(),
+    intro: fabric.intro.trim(),
+    items: fabric.items.map((item) => item.trim()).filter(Boolean),
+    sort_order: index,
+    updated_at: new Date().toISOString(),
+  }));
+  const upsertResult = await supabase.from("fabrics").upsert(rows);
+  if (upsertResult.error) throw upsertResult.error;
+
+  const keptIds = new Set(fabrics.map((fabric) => fabric.id));
+  const removedIds = baselineFabrics.map((fabric) => fabric.id).filter((id) => !keptIds.has(id));
+  if (removedIds.length > 0) {
+    const deleteResult = await supabase.from("fabrics").delete().in("id", removedIds);
+    if (deleteResult.error) throw deleteResult.error;
+  }
+  // Fabric names are in product titles, so the link previews may need a rebuild.
+  requestPreviewRebuild();
+}

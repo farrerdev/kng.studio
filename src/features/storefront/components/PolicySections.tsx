@@ -1,15 +1,18 @@
 import { X } from "lucide-react";
-import { POLICY_SECTIONS } from "../policies";
+import type { Fabric } from "../../../types/catalog";
+import { getPolicySections } from "../policies";
 
 type PolicySectionsProps = {
   className: string;
   includeIds?: boolean;
+  /** Fabrics whose "… là gì?" sections to include. */
+  fabrics: Fabric[];
 };
 
-export function PolicySections({ className, includeIds = false }: PolicySectionsProps) {
+export function PolicySections({ className, includeIds = false, fabrics }: PolicySectionsProps) {
   return (
     <section className={className} id={includeIds ? "policy" : undefined} aria-label="Quy định mua hàng">
-      {POLICY_SECTIONS.map((section) => (
+      {getPolicySections(fabrics).map((section) => (
         <article id={includeIds ? section.id : undefined} key={section.id}>
           <h3>{section.title}</h3>
           {section.items ? (
@@ -30,11 +33,11 @@ export function PolicySections({ className, includeIds = false }: PolicySections
   );
 }
 
-export function PolicyAccordion() {
+export function PolicyAccordion({ fabrics }: { fabrics: Fabric[] }) {
   return (
     <section className="shop-policy-accordion" aria-label="Quy định mua hàng">
       <h3>Trước khi đặt hàng</h3>
-      {POLICY_SECTIONS.map((section) => (
+      {getPolicySections(fabrics).map((section) => (
         <details key={section.id}>
           <summary>{section.title}</summary>
           {section.items ? (
@@ -56,10 +59,11 @@ export function PolicyAccordion() {
 }
 
 type PolicyModalProps = {
+  fabrics: Fabric[];
   onClose: () => void;
 };
 
-export function PolicyModal({ onClose }: PolicyModalProps) {
+export function PolicyModal({ fabrics, onClose }: PolicyModalProps) {
   return (
     <div className="policy-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="policy-modal-title" onClick={onClose}>
       <section className="policy-modal-panel" onClick={(event) => event.stopPropagation()}>
@@ -72,7 +76,7 @@ export function PolicyModal({ onClose }: PolicyModalProps) {
             <X size={21} aria-hidden="true" />
           </button>
         </header>
-        <PolicySections className="policy-modal-sections" />
+        <PolicySections className="policy-modal-sections" fabrics={fabrics} />
       </section>
     </div>
   );

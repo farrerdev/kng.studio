@@ -1,5 +1,5 @@
 import { LEGACY_SITE_VISIT_PRODUCT_ID, type StorefrontEventRow, type StorefrontEventType } from "../../analytics/analyticsApi";
-import { getProductTitle } from "../../catalog/catalogUtils";
+import { getProductTitle, getProductTypeName } from "../../catalog/catalogUtils";
 import { formatSelectedSize } from "../../storefront/cart/cartUtils";
 import type { Product, ProductType, SizeId } from "../../../types/catalog";
 
@@ -165,7 +165,7 @@ export function getTypeStatsRows(productRows: ProductStatsRow[], products: Produ
   const rows = new Map<string, TypeStatsRow>(
     productTypes.map((productType) => [
       productType.id,
-      { id: productType.id, name: productType.name || "Loại sản phẩm", views: 0, patternViews: 0, adds: 0, addRate: null },
+      { id: productType.id, name: getProductTypeName(productType), views: 0, patternViews: 0, adds: 0, addRate: null },
     ]),
   );
 

@@ -1,4 +1,4 @@
-import { ArrowUpDown, BarChart3, ClipboardList, Eye, LogOut, Menu, RotateCcw, Save, Scissors, ShoppingBag, X } from "lucide-react";
+import { ArrowUpDown, BarChart3, ClipboardList, Eye, Layers, LogOut, Menu, RotateCcw, Save, Scissors, ShoppingBag, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_SCREEN_PATHS, type AdminScreen, getAdminProductTypeSlugFromPath, getAdminScreenFromPath } from "./routes";
 import {
@@ -18,6 +18,7 @@ import { AdminSidebar, type AdminNavItem } from "../features/admin/components/Ad
 import { AdminStatsDashboard } from "../features/admin/components/AdminStatsDashboard";
 import { FabricPlanner } from "../features/admin/fabric/FabricPlanner";
 import { getProductTitle, getProductTypeSlug } from "../features/catalog/catalogUtils";
+import { AdminFabricLibrary } from "../features/admin/components/AdminFabricLibrary";
 import type { CartItem } from "../features/storefront/cart/cartTypes";
 import { IMAGE_WIDTHS } from "../features/storefront/storefrontConstants";
 import type { GalleryImage } from "../features/storefront/storefrontTypes";
@@ -38,19 +39,21 @@ import { onPreviewRebuildStatus, requestPreviewRebuild } from "../features/catal
 import { LoadingPanel } from "../shared/components/LoadingPanel";
 import { getSupabaseImageSrc, getSupabaseImageSrcSet } from "../shared/utils/image";
 import { moveItem } from "../shared/utils/reorder";
-import type { Product, ProductImage, ProductPattern, ProductType, SizeId } from "../types/catalog";
+import type { Fabric, Product, ProductImage, ProductPattern, ProductType, SizeId } from "../types/catalog";
 import "../styles/admin.css";
 
 type AdminPageProps = {
   catalogStatus: string;
   isCatalogLoading: boolean;
+  /** The shop's fabrics (admin "Chất vải"). */
+  fabrics: Fabric[];
   productTypes: ProductType[];
   products: Product[];
   shopInfoImage: ProductImage;
   onProductTypesChange: Dispatch<SetStateAction<ProductType[]>>;
   onProductsChange: Dispatch<SetStateAction<Product[]>>;
   onShopInfoImageChange: Dispatch<SetStateAction<ProductImage>>;
-  onRefresh: () => Promise<{ productTypes: ProductType[]; products: Product[]; shopInfoImage: ProductImage }>;
+  onRefresh: () => Promise<{ fabrics: Fabric[]; productTypes: ProductType[]; products: Product[]; shopInfoImage: ProductImage }>;
 };
 
 const createId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -125,6 +128,7 @@ const withCatalogImageCleanupMessage = (message: string, cleanup: CatalogImageCl
 export default function AdminPage({
   catalogStatus,
   isCatalogLoading,
+  fabrics,
   productTypes,
   products,
   onProductTypesChange,
@@ -137,6 +141,8 @@ export default function AdminPage({
   const [adminScreen, setAdminScreen] = useState<AdminScreen>(() => getAdminScreenFromPath());
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  // The "Chất vải" page edits a draft until "Lưu"; leaving it with changes asks first.
+  const [hasFabricLibraryChanges, setHasFabricLibraryChanges] = useState(false);
   const [statsFilter, setStatsFilter] = useState<StorefrontStatsFilter>(DEFAULT_STOREFRONT_STATS_FILTER);
   const [adminOrderItems, setAdminOrderItems] = useState<CartItem[]>(() => loadAdminOrderDraft());
   const adminOrderQuantity = adminOrderItems.reduce((total, item) => total + item.quantity, 0);
@@ -218,7 +224,7 @@ export default function AdminPage({
       selectedProduct &&
       selectedProduct.name.trim() === "" &&
       selectedProduct.fit.trim() === "" &&
-      selectedProduct.material === "Xô muslin 2 lớp" &&
+      selectedProduct.material.trim() === "" &&
       !selectedProduct.shopeeUrl?.trim() &&
       selectedProduct.patterns.length === 0 &&
       selectedProduct.modelImages.length === 0 &&
@@ -318,8 +324,8 @@ export default function AdminPage({
       return;
     }
     if (
-      adminScreen === "catalog" &&
-      (hasAdminProductChanges || hasAdminTypeChanges) &&
+      ((adminScreen === "catalog" && (hasAdminProductChanges || hasAdminTypeChanges)) ||
+        (adminScreen === "materials" && hasFabricLibraryChanges)) &&
       !window.confirm("Bạn có thay đổi chưa lưu. Rời trang sẽ mất các thay đổi này?")
     ) {
       return;
@@ -523,10 +529,11 @@ export default function AdminPage({
   const addProductType = () => {
     rememberAdminDetailScroll();
     const id = createId("type");
-    const productType = {
+    const productType: ProductType = {
       id,
       name: "",
       price: "",
+      fabrics: fabrics.slice(0, 1).map((fabric) => ({ id: fabric.id, name: fabric.name, price: "" })),
       coverImage: createImage(createId("type-cover"), "", "Ảnh bìa loại sản phẩm"),
       sizeChartImage: createImage(createId("type-size-chart"), "", "Bảng size loại sản phẩm"),
     };
@@ -724,12 +731,13 @@ export default function AdminPage({
     const id = createId("product");
     const baselineProductTypes = productTypes;
     const baselineProducts = products;
-    const productType =
+    const productType: ProductType =
       productTypes.find((currentProductType) => currentProductType.id === productTypeId) ??
       defaultProductType ?? {
       id: createId("type"),
       name: "",
       price: "",
+      fabrics: fabrics.slice(0, 1).map((fabric) => ({ id: fabric.id, name: fabric.name, price: "" })),
       coverImage: createImage(createId("type-cover"), "", "Ảnh bìa loại sản phẩm"),
       sizeChartImage: createImage(createId("type-size-chart"), "", "Bảng size loại sản phẩm"),
     };
@@ -741,10 +749,11 @@ export default function AdminPage({
     const newProduct: Product = {
       id,
       productTypeId: productType.id,
+      fabricId: productType.fabrics[0]?.id ?? null,
       name: "",
-      price: productType.price,
+      price: productType.fabrics[0]?.price.trim() || productType.price,
       fit: "",
-      material: "Xô muslin 2 lớp",
+      material: "",
       patterns: [],
       modelImages: [],
       sizeChartImage: createImage(createId("size-chart"), "", "Ảnh bảng size"),
@@ -1208,6 +1217,7 @@ export default function AdminPage({
     { screen: "catalog", label: "Sản phẩm", icon: <ShoppingBag size={17} aria-hidden="true" />, main: true },
     { screen: "order", label: "Tạo đơn", icon: <ClipboardList size={17} aria-hidden="true" />, main: true, badge: adminOrderQuantity },
     { screen: "fabric", label: "Tính vải", icon: <Scissors size={17} aria-hidden="true" />, main: false },
+    { screen: "materials", label: "Chất vải", icon: <Layers size={17} aria-hidden="true" />, main: false },
   ];
   const isAdminScreenDisabled = (screen: AdminScreen) => isBusy || (isHomeSorting && screen !== "catalog");
 
@@ -1259,8 +1269,8 @@ export default function AdminPage({
         onClose={closeSidebar}
       />
 
-      {/* "Tính vải" is a side-menu tool with its own wide page, so the three main tabs step aside there. */}
-      <nav className="admin-tabs" aria-label="Khu vực quản trị" hidden={adminScreen === "fabric"}>
+      {/* Side-menu tools ("Tính vải", "Chất vải") have their own pages, so the three main tabs step aside there. */}
+      <nav className="admin-tabs" aria-label="Khu vực quản trị" hidden={adminScreen === "fabric" || adminScreen === "materials"}>
         {adminNavItems.filter((item) => item.main).map((tab) => (
           <button
             key={tab.screen}
@@ -1293,6 +1303,16 @@ export default function AdminPage({
         />
       ) : adminScreen === "fabric" ? (
         <FabricPlanner products={products} productTypes={productTypes} />
+      ) : adminScreen === "materials" ? (
+        <section className="admin-fabric-library">
+          <AdminFabricLibrary
+            fabrics={fabrics}
+            productTypes={productTypes}
+            products={products}
+            onSaved={onRefresh}
+            onDirtyChange={setHasFabricLibraryChanges}
+          />
+        </section>
       ) : adminScreen === "stats" ? (
         <AdminStatsDashboard
           events={storefrontEvents}
@@ -1306,6 +1326,7 @@ export default function AdminPage({
       ) : (
         <>
           <AdminProductManager
+            fabrics={fabrics}
             adminMessage={adminMessage}
             adminProductTypeSlug={adminProductTypeSlug}
             expandedProductId={expandedProductId}

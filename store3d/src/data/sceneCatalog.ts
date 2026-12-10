@@ -1,5 +1,5 @@
 import type { CatalogData } from "../../../src/features/catalog/catalogRows";
-import { getProductPrice, getProductTitle, getProductType, getStorefrontProducts } from "../../../src/features/catalog/catalogUtils";
+import { getProductPrice, getProductTitle, getProductType, getProductTypeName, getStorefrontProducts } from "../../../src/features/catalog/catalogUtils";
 import { getPopularProducts } from "../../../src/features/storefront/productRecommendations";
 import { formatPrice } from "../../../src/shared/utils/money";
 import type { StoreCatalog, StoreCategory, StoreProduct } from "./types";
@@ -22,7 +22,7 @@ export function toSceneCatalog(data: CatalogData | null): StoreCatalog {
 
   for (const product of listed) {
     const type = getProductType(product, data.productTypes);
-    const categoryName = type?.name.trim() || "Loại sản phẩm";
+    const categoryName = getProductTypeName(type);
     const price = formatPrice(getProductPrice(product, data.productTypes));
     const sceneProduct: StoreProduct = {
       id: product.id,

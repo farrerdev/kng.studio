@@ -1,10 +1,13 @@
 import { products as mockProducts, productTypes as mockProductTypes } from "../../data/mockCatalog";
 import { shopInfoImage } from "../../data/shopInfo";
-import type { Product, ProductImage, ProductPattern, ProductType, SizeId } from "../../types/catalog";
+import type { Fabric, Product, ProductImage, ProductPattern, ProductType, SizeId } from "../../types/catalog";
+import { DEFAULT_FABRICS, normalizeTypeFabrics } from "./fabrics";
 
 // Raw Supabase rows and their mapping to the app's catalog shape. Kept free of supabase-js so the
 // storefront can map rows served by /api/catalog without bundling the client.
 export type CatalogData = {
+  /** The shop's fabrics, in order. */
+  fabrics: Fabric[];
   productTypes: ProductType[];
   products: Product[];
   shopInfoImage: ProductImage | null;
@@ -28,6 +31,8 @@ export type ProductRow = {
   price: string;
   fit: string;
   material: string;
+  /** Missing until the product fabrics migration is applied: the type's first fabric. */
+  fabric_id?: string | null;
   shopee_url?: string | null;
   /** Missing until the product discount migration is applied. */
   discount?: number | string | null;
@@ -41,6 +46,8 @@ export type ProductTypeRow = {
   id: string;
   name: string;
   price: string;
+  /** Missing until the product fabrics migration is applied: xô muslin at the type's price. */
+  fabrics?: unknown;
   cover_image_src?: string | null;
   cover_image_alt?: string | null;
   size_chart_image_src?: string | null;
@@ -67,6 +74,14 @@ export type ProductImageRow = {
   sort_order: number;
 };
 
+export type FabricRow = {
+  id: string;
+  name: string;
+  intro?: string | null;
+  items?: string[] | null;
+  sort_order?: number | null;
+};
+
 export type ShopInfoRow = {
   id: string;
   image_src: string;
@@ -74,6 +89,8 @@ export type ShopInfoRow = {
 };
 
 export type CatalogRows = {
+  /** Missing (or empty) until the product fabrics migration is applied: the seeded fabrics. */
+  fabrics?: FabricRow[] | null;
   productTypes: ProductTypeRow[];
   products: ProductRow[];
   patterns: PatternRow[];
@@ -85,6 +102,7 @@ export type CatalogRows = {
 };
 
 export const fallbackCatalog = {
+  fabrics: DEFAULT_FABRICS,
   productTypes: mockProductTypes,
   products: mockProducts,
   shopInfoImage,
@@ -96,11 +114,13 @@ export function mapCatalogRows(rows: CatalogRows): CatalogData {
   const patternRows = rows.patterns;
   const imageRows = rows.images;
   const shopInfoRow = rows.shopInfo;
+  const fabrics = mapFabricRows(rows.fabrics);
   const productTypes =
     productTypeRows.length > 0
-      ? productTypeRows.map((productType) => fillProductTypeFallbacks(mapProductTypeRow(productType), productRows))
-      : deriveProductTypes(productRows);
+      ? productTypeRows.map((productType) => fillProductTypeFallbacks(mapProductTypeRow(productType, fabrics), productRows))
+      : deriveProductTypes(productRows, fabrics);
   return {
+    fabrics,
     productTypes,
     popularity: mapPopularityRows(rows.popularity),
     products: productRows.map((product) => {
@@ -111,6 +131,7 @@ export function mapCatalogRows(rows: CatalogRows): CatalogData {
       return {
         id: product.id,
         productTypeId,
+        fabricId: product.fabric_id ?? productType?.fabrics[0]?.id ?? null,
         name: product.product_type_id ? product.name : legacyTitle.productName,
         price: productType?.price ?? product.price,
         fit: product.fit,
@@ -147,11 +168,19 @@ export function mapCatalogRows(rows: CatalogRows): CatalogData {
 }
 
 
-function mapProductTypeRow(productType: ProductTypeRow): ProductType {
+export function mapFabricRows(rows: FabricRow[] | null | undefined): Fabric[] {
+  if (!rows || rows.length === 0) return DEFAULT_FABRICS;
+  return [...rows]
+    .sort((left, right) => (left.sort_order ?? 0) - (right.sort_order ?? 0))
+    .map((row) => ({ id: row.id, name: row.name, intro: row.intro ?? "", items: row.items ?? [] }));
+}
+
+function mapProductTypeRow(productType: ProductTypeRow, fabrics: Fabric[]): ProductType {
   return {
     id: productType.id,
     name: productType.name,
     price: productType.price,
+    fabrics: normalizeTypeFabrics(productType.fabrics, productType.price, fabrics),
     coverImage: {
       id: `${productType.id}-cover`,
       src: productType.cover_image_src ?? "",
@@ -211,7 +240,7 @@ function splitLegacyTitle(name: string) {
   };
 }
 
-function deriveProductTypes(products: ProductRow[]): ProductType[] {
+function deriveProductTypes(products: ProductRow[], fabrics: Fabric[]): ProductType[] {
   const productTypes = new Map<string, ProductType>();
   products.forEach((product) => {
     const legacyTitle = splitLegacyTitle(product.name);
@@ -221,6 +250,7 @@ function deriveProductTypes(products: ProductRow[]): ProductType[] {
         id,
         name: legacyTitle.typeName,
         price: product.price,
+        fabrics: normalizeTypeFabrics(null, product.price, fabrics),
         coverImage: {
           id: `${id}-cover`,
           src: "",

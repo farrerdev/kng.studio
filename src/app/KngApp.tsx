@@ -5,7 +5,7 @@ import { Storefront } from "../features/storefront/Storefront";
 import { isSupabaseConfigured } from "../lib/supabaseConfig";
 import { LoadingPanel } from "../shared/components/LoadingPanel";
 import type { CatalogData } from "../features/catalog/catalogRows";
-import type { Product, ProductImage, ProductType } from "../types/catalog";
+import type { Fabric, Product, ProductImage, ProductType } from "../types/catalog";
 
 // Admin (and supabase-js) loads as its own chunk so storefront visitors never download it.
 const AdminPage = lazy(() => import("./AdminPage"));
@@ -26,6 +26,7 @@ function StorefrontPage() {
 }
 
 function AdminRoot() {
+  const [catalogFabrics, setCatalogFabrics] = useState<Fabric[]>(fallbackCatalog.fabrics);
   const [catalogProductTypes, setCatalogProductTypes] = useState<ProductType[]>(isSupabaseConfigured ? [] : fallbackCatalog.productTypes);
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(isSupabaseConfigured ? [] : fallbackCatalog.products);
   const [currentShopInfoImage, setCurrentShopInfoImage] = useState<ProductImage | null>(
@@ -43,6 +44,7 @@ function AdminRoot() {
     fetchAdminCatalog()
       .then((catalog) => {
         if (!isMounted) return;
+        setCatalogFabrics(isSupabaseConfigured ? catalog.fabrics : fallbackCatalog.fabrics);
         setCatalogProductTypes(isSupabaseConfigured ? catalog.productTypes : fallbackCatalog.productTypes);
         setCatalogProducts(isSupabaseConfigured ? catalog.products : fallbackCatalog.products);
         setCurrentShopInfoImage(isSupabaseConfigured ? catalog.shopInfoImage : fallbackCatalog.shopInfoImage);
@@ -80,6 +82,7 @@ function AdminRoot() {
       <AdminPage
         catalogStatus={catalogStatus}
         isCatalogLoading={catalogLoadState === "loading"}
+        fabrics={catalogFabrics}
         productTypes={catalogProductTypes}
         products={catalogProducts}
         shopInfoImage={currentShopInfoImage ?? emptyShopInfoImage}
@@ -89,11 +92,13 @@ function AdminRoot() {
           const catalog = await fetchAdminCatalog();
           const nextProductTypes = isSupabaseConfigured ? catalog.productTypes : fallbackCatalog.productTypes;
           const nextProducts = isSupabaseConfigured ? catalog.products : fallbackCatalog.products;
+          const nextFabrics = isSupabaseConfigured ? catalog.fabrics : fallbackCatalog.fabrics;
+          setCatalogFabrics(nextFabrics);
           setCatalogProductTypes(nextProductTypes);
           setCatalogProducts(nextProducts);
           const nextShopInfoImage = (isSupabaseConfigured ? catalog.shopInfoImage : fallbackCatalog.shopInfoImage) ?? emptyShopInfoImage;
           setCurrentShopInfoImage(nextShopInfoImage);
-          return { productTypes: nextProductTypes, products: nextProducts, shopInfoImage: nextShopInfoImage };
+          return { fabrics: nextFabrics, productTypes: nextProductTypes, products: nextProducts, shopInfoImage: nextShopInfoImage };
         }}
         onShopInfoImageChange={(updater) =>
           setCurrentShopInfoImage((currentImage) =>

@@ -36,6 +36,14 @@ alter table public.product_types
   add column if not exists size_chart_image_src text not null default '',
   add column if not exists size_chart_image_alt text not null default '';
 
+-- The shop's fabrics (name + "… là gì?" text) live in public.fabrics (migration 202612100001).
+-- A type ticks the fabrics it is sewn in, each with its price: [{"id", "price"}], the first is the default.
+-- Each product picks one by id; titles end with its name ("… - Cổ sen - Vải xô muslin").
+alter table public.product_types
+  add column if not exists fabrics jsonb not null default '[]'::jsonb;
+alter table public.products
+  add column if not exists fabric_id text;
+
 insert into public.product_types (id, name, price, sort_order)
 select
   'type-' || substr(md5(

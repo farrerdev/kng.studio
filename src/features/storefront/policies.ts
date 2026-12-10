@@ -1,5 +1,7 @@
 // Public shopping rules: shown on the storefront (policy list, product page, modal) and in the
-// 3D shop (policy board, shop owner answers). Edit here only.
+// 3D shop (policy board, shop owner answers). Edit here only. The "Vải … là gì?" sections come from
+// the shop's fabrics (admin "Chất vải") and are slotted in before the care guide.
+import type { Fabric } from "../../types/catalog";
 
 export type PolicySection =
   | {
@@ -16,9 +18,6 @@ export type PolicySection =
       intro?: string;
       items: string[];
     };
-
-/** The fabric explainer: informative rather than a rule, so the 3D shop's rules board skips it. */
-export const FABRIC_SECTION_ID = "muslin";
 
 export const POLICY_SECTIONS: PolicySection[] = [
   {
@@ -53,24 +52,30 @@ export const POLICY_SECTIONS: PolicySection[] = [
     ],
   },
   {
-    id: FABRIC_SECTION_ID,
-    title: "Vải xô muslin là gì?",
-    intro: "Đây là vải 100% cotton, dệt 2 lớp, với các đặc điểm:",
-    items: [
-      "Thoáng khí và siêu nhẹ: cấu trúc dệt thưa giúp không khí lưu thông dễ dàng, mang lại cảm giác mát mẻ.",
-      "Thấm hút tốt: hút ẩm nhanh, rất phù hợp với khí hậu nhiệt đới.",
-      "Mềm mại: êm dịu với làn da và mềm hơn sau mỗi lần giặt.",
-      "Lành tính: dịu nhẹ, không gây kích ứng, là lựa chọn phổ biến cho trẻ sơ sinh và da nhạy cảm.",
-    ],
-  },
-  {
     id: "care",
     title: "Hướng dẫn bảo quản",
     items: [
       "Giặt máy ở chế độ nhẹ và không dùng chất tẩy.",
       "Phơi nơi thoáng mát, tránh nắng gắt.",
       "Hạn chế sấy nóng để vải không bị khô cứng hoặc co rút.",
-      "Ưu tiên ủi hơi nước. Vải muslin mềm hơn sau mỗi lần giặt.",
+      "Ưu tiên ủi hơi nước. Vải xô mềm hơn sau mỗi lần giặt.",
     ],
   },
 ];
+
+/** "Vải xô muslin là gì?" for each fabric that has something to say. */
+export function getFabricSections(fabrics: Fabric[]): PolicySection[] {
+  return fabrics.flatMap((fabric) => {
+    const items = fabric.items.map((item) => item.trim()).filter(Boolean);
+    const intro = fabric.intro.trim();
+    if (!fabric.name.trim() || (!intro && items.length === 0)) return [];
+    return [{ id: fabric.id, title: `${fabric.name.trim()} là gì?`, intro: intro || undefined, items }];
+  });
+}
+
+/** The rules with the fabric explainers before the care guide, as the storefront lists them. */
+export function getPolicySections(fabrics: Fabric[]): PolicySection[] {
+  const careIndex = POLICY_SECTIONS.findIndex((section) => section.id === "care");
+  const at = careIndex === -1 ? POLICY_SECTIONS.length : careIndex;
+  return [...POLICY_SECTIONS.slice(0, at), ...getFabricSections(fabrics), ...POLICY_SECTIONS.slice(at)];
+}

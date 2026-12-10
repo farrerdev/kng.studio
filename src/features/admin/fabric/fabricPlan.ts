@@ -1,5 +1,5 @@
 import type { Product, ProductType, SizeId } from "../../../types/catalog";
-import { getProductTitle } from "../../catalog/catalogUtils";
+import { getProductTitle, getProductTypeName } from "../../catalog/catalogUtils";
 
 // Fabric planner ("Tính vải"): how many sets of each product a roll of fabric makes, per size.
 // Pure data + maths only; storage is fabricApi.ts and the screen is FabricPlanner.tsx.
@@ -87,7 +87,7 @@ export function buildFabricGarments(products: Product[], productTypes: ProductTy
           webTitle,
           meters: settings.typeMeters[productType.id] ?? 0,
           typeId: productType.id,
-          typeName: productType.name.trim(),
+          typeName: getProductTypeName(productType),
         };
       }),
   );

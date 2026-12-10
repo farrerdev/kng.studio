@@ -10,6 +10,7 @@ export const productTypes: ProductType[] = [
     id: "type-set-bo",
     name: "Set bộ",
     price: "390.000đ",
+    fabrics: [{ id: "xo-muslin", name: "Vải xô muslin", price: "390.000đ" }],
     coverImage: {
       id: "type-set-bo-cover",
       src: "/images/moc-hoa-nhi.webp",
@@ -25,6 +26,7 @@ export const productTypes: ProductType[] = [
     id: "type-dam-ngu",
     name: "Đầm ngủ",
     price: "420.000đ",
+    fabrics: [{ id: "xo-muslin", name: "Vải xô muslin", price: "420.000đ" }],
     coverImage: {
       id: "type-dam-ngu-cover",
       src: "/images/may-cham-bi.webp",
@@ -40,6 +42,7 @@ export const productTypes: ProductType[] = [
     id: "type-pajama",
     name: "Pajama dài",
     price: "460.000đ",
+    fabrics: [{ id: "xo-muslin", name: "Vải xô muslin", price: "460.000đ" }],
     coverImage: {
       id: "type-pajama-cover",
       src: "/images/an-caro-kem.webp",
@@ -57,6 +60,7 @@ export const products: Product[] = [
   {
     id: "moc-set",
     productTypeId: "type-set-bo",
+    fabricId: "xo-muslin",
     name: "Mộc Set",
     price: "390.000đ",
     fit: "Form suông nhẹ, áo cổ V, quần lưng thun mềm.",
@@ -117,6 +121,7 @@ export const products: Product[] = [
   {
     id: "may-dress",
     productTypeId: "type-dam-ngu",
+    fabricId: "xo-muslin",
     name: "Mây Dress",
     price: "420.000đ",
     fit: "Đầm ngủ dáng A, tay bồng ngắn, có túi hai bên.",
@@ -166,6 +171,7 @@ export const products: Product[] = [
   {
     id: "an-pajama",
     productTypeId: "type-pajama",
+    fabricId: "xo-muslin",
     name: "An Pajama",
     price: "460.000đ",
     fit: "Pajama dài tay, cổ bẻ nhỏ, quần dài thoải mái.",

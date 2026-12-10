@@ -6,6 +6,8 @@ import { toStorefrontCatalog } from "../../src/features/catalog/useStorefrontCat
 import { setAnalyticsSource } from "../../src/features/analytics/storefrontAnalytics";
 import { toSceneCatalog } from "./data/sceneCatalog";
 import { buildFaq } from "./shop/faq";
+import { getStorefrontProducts } from "../../src/features/catalog/catalogUtils";
+import { getUsedFabrics } from "../../src/features/catalog/fabrics";
 import { SoundBoard } from "./audio/SoundBoard";
 import { Hud } from "./ui/Hud";
 
@@ -126,7 +128,7 @@ async function boot(): Promise<void> {
     openCart: () => shop.open({ kind: "cart" }),
     mountRail: (host, rail) => shop.mountRail(host, rail),
   });
-  const shop = mountShop(overlays, toStorefrontCatalog(data ?? { productTypes: [], products: [], shopInfoImage: null }, data ? "ready" : "error"), {
+  const shop = mountShop(overlays, toStorefrontCatalog(data ?? { fabrics: [], productTypes: [], products: [], shopInfoImage: null }, data ? "ready" : "error"), {
     onStateChange: ({ cartQuantity }) => {
       if (cartCount !== null && cartQuantity > cartCount) hud.bumpCart();
       cartCount = cartQuantity;
@@ -145,7 +147,7 @@ async function boot(): Promise<void> {
     get coversScene() {
       return shop.state.pageOpen;
     },
-  }, buildFaq((data?.products ?? []).map((product) => product.material)), sounds);
+  }, buildFaq(getListedFabrics(data)), sounds);
   app.setWinter(winter);
   app.setEvening(evening, true);
   progress(0.8, "Sắp tới cửa hàng…");
@@ -180,3 +182,9 @@ boot().catch((error: unknown) => {
   console.error("[store3d] failed to start", error);
   progress(1, "Có lỗi khi mở cửa hàng. Tải lại trang giúp mình nhé.");
 });
+
+/** The fabrics of the products on show, for the owner's "Vải gì vậy?" and "… là gì?" answers. */
+function getListedFabrics(data: CatalogData | null) {
+  if (!data) return [];
+  return getUsedFabrics(data.fabrics, getStorefrontProducts(data.productTypes, data.products));
+}

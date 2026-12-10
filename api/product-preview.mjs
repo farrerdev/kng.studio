@@ -3,6 +3,7 @@
 import {
   buildProductPreviewMeta,
   fetchPreviewCatalog,
+  findProductByLegacySlug,
   getProductSlug,
   renderProductPreviewHtml,
 } from "../lib/productPreview.mjs";
@@ -39,7 +40,18 @@ export async function GET(request) {
     const product = catalog.products.find(
       (currentProduct) => getProductSlug(currentProduct, catalog.productTypes) === slug,
     );
-    if (!product) return htmlResponse(baseHtml, { cacheable: false });
+    if (!product) {
+      // Old link from before the fabric was in the slug: move it for good to the current one.
+      const legacyProduct = findProductByLegacySlug(catalog.products, catalog.productTypes, slug);
+      if (legacyProduct) {
+        const location = new URL(`/${getProductSlug(legacyProduct, catalog.productTypes)}`, requestUrl.origin);
+        requestUrl.searchParams.forEach((value, key) => {
+          if (key !== "slug") location.searchParams.append(key, value);
+        });
+        return permanentRedirect(location);
+      }
+      return htmlResponse(baseHtml, { cacheable: false });
+    }
 
     const meta = await buildProductPreviewMeta(supabaseUrl, product, catalog.productTypes);
     return htmlResponse(renderProductPreviewHtml(baseHtml, meta), { cacheable: true });
@@ -47,6 +59,18 @@ export async function GET(request) {
     console.error("Dynamic product preview failed", error);
     return htmlResponse(baseHtml, { cacheable: false });
   }
+}
+
+// 301 so search engines and chat apps swap the old link for the new one; the CDN keeps it a while.
+function permanentRedirect(location) {
+  return new Response(null, {
+    status: 301,
+    headers: {
+      location: location.toString(),
+      "cache-control": "public, max-age=3600",
+      "cdn-cache-control": "public, s-maxage=3600",
+    },
+  });
 }
 
 async function getBaseHtml(origin) {

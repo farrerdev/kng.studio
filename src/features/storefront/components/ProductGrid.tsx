@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Product, ProductType } from "../../../types/catalog";
+import { getProductTypeName } from "../../catalog/catalogUtils";
 import { ShopProductCard } from "./ShopProductCard";
 import { TypeFilterMenu } from "./TypeFilterMenu";
 
@@ -20,7 +21,7 @@ export function ProductGrid({ allProducts, products, productTypes, onProductOpen
       productTypes
         .map((productType) => ({
           id: productType.id,
-          name: productType.name || "Khác",
+          name: getProductTypeName(productType),
           count: products.filter((product) => product.productTypeId === productType.id).length,
         }))
         .filter((filter) => filter.count > 0),

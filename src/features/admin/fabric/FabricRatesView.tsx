@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Product, ProductType } from "../../../types/catalog";
-import { getProductTitle } from "../../catalog/catalogUtils";
+import { getProductTitle, getProductTypeName } from "../../catalog/catalogUtils";
 import { NumberInput } from "./FabricInputs";
 import { formatMeters, type FabricSettings } from "./fabricPlan";
 import type { FabricGarmentGroup } from "./FabricRollCard";
@@ -83,12 +83,12 @@ export function FabricRatesView({ products, productTypes, settings, onChange }: 
           return (
             <section key={productType.id} className="admin-card fabric-rate-card">
               <div className="fabric-rate-head">
-                <label htmlFor={getTypeMetersInputId(productType.id)}>{productType.name || "Loại sản phẩm"}</label>
+                <label htmlFor={getTypeMetersInputId(productType.id)}>{getProductTypeName(productType)}</label>
                 <span className={`fabric-unit${meters <= 0 ? " is-empty" : ""}`}>
                   <NumberInput
                     id={getTypeMetersInputId(productType.id)}
                     value={meters}
-                    label={`Số mét 1 bộ ${productType.name}`}
+                    label={`Số mét 1 bộ ${getProductTypeName(productType)}`}
                     onCommit={(value) => setTypeMeters(productType.id, value)}
                   />
                   <span>m/bộ</span>

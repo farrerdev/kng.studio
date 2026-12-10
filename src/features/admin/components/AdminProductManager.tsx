@@ -23,13 +23,15 @@ import {
   getProductPrice,
   getProductSlug,
   getProductTitle,
+  getProductTypeName,
   isProductInStock,
 } from "../../catalog/catalogUtils";
+import { getProductFabric } from "../../catalog/fabrics";
 import { IMAGE_WIDTHS } from "../../storefront/storefrontConstants";
 import { formatMoney, formatPrice, getPriceValue } from "../../../shared/utils/money";
 import { copyTextToClipboard } from "../../../shared/utils/clipboard";
 import { getSupabaseImageSrc } from "../../../shared/utils/image";
-import type { Product, ProductImage, ProductPattern, ProductType, SizeId } from "../../../types/catalog";
+import type { Fabric, Product, ProductFabric, ProductImage, ProductPattern, ProductType, SizeId } from "../../../types/catalog";
 import type { GalleryImage } from "../../storefront/storefrontTypes";
 import { AdminImageActionField } from "./AdminImageActionField";
 import { getShopeeUrl } from "../../catalog/shopeeUrl";
@@ -49,6 +51,8 @@ type AdminProductManagerProps = {
   isTypeDetailClosing: boolean;
   isTypeDetailVisible: boolean;
   isSavingDetail: boolean;
+  /** The shop's fabrics (admin "Chất vải"); a type ticks the ones it is sewn in. */
+  fabrics: Fabric[];
   productTypes: ProductType[];
   products: Product[];
   selectedAdminProductType: ProductType | null;
@@ -102,6 +106,7 @@ export function AdminProductManager({
   isTypeDetailClosing,
   isTypeDetailVisible,
   isSavingDetail,
+  fabrics,
   productTypes,
   products,
   selectedAdminProductType,
@@ -184,6 +189,7 @@ export function AdminProductManager({
                 productType={selectedAdminProductType}
                 productTypeCount={productTypeCount}
                 products={selectedTypeProducts}
+                fabrics={fabrics}
                 onPreviewImage={onPreviewImage}
                 onRemoveProductType={onRemoveProductType}
                 onUpdateProductType={onUpdateProductType}
@@ -427,6 +433,7 @@ function AdminProductTypeList({
                     <strong>{productType.name || "Chưa đặt tên"}</strong>
                     <span className="product-type-meta">
                       <em>{formatPrice(productType.price)}</em>
+                      {productType.fabrics.length > 1 ? <em>{productType.fabrics.length} chất vải</em> : null}
                       <small>{typeProducts.length} sản phẩm</small>
                     </span>
                   </span>
@@ -574,6 +581,7 @@ function AdminProductTypeDetail({
   productType,
   productTypeCount,
   products,
+  fabrics,
   onPreviewImage,
   onRemoveProductType,
   onUpdateProductType,
@@ -582,11 +590,37 @@ function AdminProductTypeDetail({
   productType: ProductType;
   productTypeCount: number;
   products: Product[];
+  /** The shop's fabrics: the type ticks the ones it is sewn in and prices each. */
+  fabrics: Fabric[];
   onPreviewImage: (image: GalleryImage) => void;
   onRemoveProductType: (productTypeId: string) => void;
   onUpdateProductType: (productTypeId: string, patch: Partial<ProductType>) => void;
   onUploadImage: (file: File, folder: string, onUploaded: (url: string) => void) => void;
 }) {
+  // The first fabric's price is the type's price (lists, and products without a fabric).
+  const updateFabrics = (fabrics: ProductFabric[]) =>
+    onUpdateProductType(productType.id, { fabrics, price: fabrics[0]?.price ?? "" });
+  const updateFabricPrice = (fabricId: string, price: string) =>
+    updateFabrics(productType.fabrics.map((fabric) => (fabric.id === fabricId ? { ...fabric, price } : fabric)));
+  // Every shop fabric, plus any this type still lists that has since left the shop's list.
+  const fabricRows = [
+    ...fabrics.map((fabric) => ({ id: fabric.id, name: fabric.name })),
+    ...productType.fabrics.filter((entry) => !fabrics.some((fabric) => fabric.id === entry.id)),
+  ];
+  // Ticked fabrics stay in the shop's order, so the first (the default for new products) is predictable.
+  const toggleFabric = (fabricId: string, name: string, isOn: boolean) => {
+    if (!isOn) {
+      updateFabrics(productType.fabrics.filter((fabric) => fabric.id !== fabricId));
+      return;
+    }
+    const order = fabricRows.map((row) => row.id);
+    updateFabrics(
+      [...productType.fabrics, { id: fabricId, name, price: productType.price }].sort(
+        (left, right) => order.indexOf(left.id) - order.indexOf(right.id),
+      ),
+    );
+  };
+
   return (
     <section className="product-type-detail-panel" aria-label={`Sản phẩm ${productType.name}`}>
       <section className="admin-product-type-section detail-preview">
@@ -629,14 +663,39 @@ function AdminProductTypeDetail({
             <span>Loại</span>
             <input value={productType.name} onChange={(event) => onUpdateProductType(productType.id, { name: event.target.value })} />
           </label>
-          <label className="product-type-price-field">
+        </div>
+        <div className="product-type-fabrics" role="group" aria-label="Chất vải và giá">
+          <div className="product-type-fabric-head" aria-hidden="true">
+            <span>Chất vải</span>
             <span>Giá</span>
-            <input
-              value={productType.price}
-              placeholder="Ví dụ: 390.000đ"
-              onChange={(event) => onUpdateProductType(productType.id, { price: formatPrice(event.target.value) })}
-            />
-          </label>
+          </div>
+          {fabricRows.map((row) => {
+            const entry = productType.fabrics.find((fabric) => fabric.id === row.id);
+            const usedBy = products.filter((product) => product.fabricId === row.id).length;
+            const isLocked = Boolean(entry) && (usedBy > 0 || productType.fabrics.length <= 1);
+            return (
+              <div className={entry ? "product-type-fabric-row" : "product-type-fabric-row is-off"} key={row.id}>
+                <label className="product-type-fabric-check" title={isLocked ? (usedBy > 0 ? `${usedBy} sản phẩm đang dùng chất vải này` : "Loại cần ít nhất một chất vải") : undefined}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(entry)}
+                    disabled={isLocked}
+                    onChange={(event) => toggleFabric(row.id, row.name, event.target.checked)}
+                  />
+                  <span>{row.name || "Chưa đặt tên"}</span>
+                </label>
+                <input
+                  value={entry?.price ?? ""}
+                  placeholder={entry ? "Ví dụ: 390.000đ" : "Không may"}
+                  inputMode="numeric"
+                  disabled={!entry}
+                  aria-label={`Giá ${row.name || "chất vải"}`}
+                  onChange={(event) => updateFabricPrice(row.id, formatPrice(event.target.value))}
+                />
+              </div>
+            );
+          })}
+          <small className="product-type-fabric-hint">Thêm hoặc sửa chất vải và đặc tính ở menu → Chất vải.</small>
         </div>
         <div className="admin-detail-delete-row">
           <button
@@ -740,15 +799,40 @@ function AdminProductDetail({
               value={product.productTypeId}
               onChange={(event) => {
                 const productType = productTypes.find((type) => type.id === event.target.value);
+                // Keep the fabric if the new type offers it too, else take the type's first.
+                const fabric =
+                  productType?.fabrics.find((current) => current.id === product.fabricId) ?? productType?.fabrics[0];
                 onUpdateProduct(product.id, {
                   productTypeId: event.target.value,
-                  price: productType?.price ?? product.price,
+                  fabricId: fabric?.id ?? null,
+                  price: fabric?.price.trim() || productType?.price || product.price,
                 });
               }}
             >
               {productTypes.map((productType) => (
                 <option value={productType.id} key={productType.id}>
-                  {productType.name} - {formatPrice(productType.price)}
+                  {getProductTypeName(productType)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Chất vải</span>
+            <select
+              value={product.fabricId ?? ""}
+              onChange={(event) => {
+                const productType = productTypes.find((type) => type.id === product.productTypeId);
+                const fabric = productType?.fabrics.find((current) => current.id === event.target.value);
+                onUpdateProduct(product.id, {
+                  fabricId: fabric?.id ?? null,
+                  price: fabric?.price.trim() || productType?.price || product.price,
+                });
+              }}
+            >
+              {getProductFabric(product, productTypes) ? null : <option value="">Chưa chọn</option>}
+              {(productTypes.find((type) => type.id === product.productTypeId)?.fabrics ?? []).map((fabric) => (
+                <option value={fabric.id} key={fabric.id}>
+                  {fabric.name || "Chưa đặt tên"} - {formatPrice(fabric.price || "")}
                 </option>
               ))}
             </select>
@@ -763,7 +847,11 @@ function AdminProductDetail({
           </label>
           <label>
             <span>Chất liệu</span>
-            <input value={product.material} onChange={(event) => onUpdateProduct(product.id, { material: event.target.value })} />
+            <input
+              value={product.material}
+              placeholder={getProductFabric(product, productTypes)?.name || "Có thể để trống"}
+              onChange={(event) => onUpdateProduct(product.id, { material: event.target.value })}
+            />
           </label>
           <label>
             <span>Giảm giá riêng (đ)</span>
@@ -777,7 +865,7 @@ function AdminProductDetail({
             <small id="product-discount-help">
               {getProductDiscount(product, productTypes) > 0
                 ? `Khách thấy ${formatPrice(getProductPrice(product, productTypes))} thay cho ${formatPrice(getProductListPrice(product, productTypes))}.`
-                : "Trừ vào giá của loại sản phẩm, chỉ áp dụng cho sản phẩm này."}
+                : "Trừ vào giá của chất vải này trong loại, chỉ áp dụng cho sản phẩm này."}
             </small>
           </label>
           <label className="full-row">
@@ -1066,3 +1154,4 @@ function AdminModelImageEditor({
     </section>
   );
 }
+

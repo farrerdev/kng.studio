@@ -1,13 +1,26 @@
 import { formatMoney, getPriceValue } from "../../shared/utils/money";
 import type { Product, ProductImage, ProductType } from "../../types/catalog";
+import { getProductFabric } from "./fabrics";
 
 export function getProductType(product: Product, productTypes: ProductType[]) {
   return productTypes.find((productType) => productType.id === product.productTypeId) ?? null;
 }
 
+export function getProductTypeName(productType: ProductType | null | undefined) {
+  return productType?.name.trim() || "Loại sản phẩm";
+}
+
+/** "Tay ngắn quần dài - Cổ sen - Vải xô muslin": type, product name (optional), fabric. */
 export function getProductTitle(product: Product, productTypes: ProductType[]) {
-  const productType = getProductType(product, productTypes);
-  const typeName = productType?.name.trim() || "Loại sản phẩm";
+  const fabricName = getProductFabric(product, productTypes)?.name.trim() ?? "";
+  return [getProductTypeName(getProductType(product, productTypes)), product.name.trim(), fabricName]
+    .filter(Boolean)
+    .join(" - ");
+}
+
+/** The title before fabrics were part of it ("Tay ngắn quần dài - Cổ sen"): only for old links. */
+function getLegacyProductTitle(product: Product, productTypes: ProductType[]) {
+  const typeName = getProductType(product, productTypes)?.name.trim() || "Loại sản phẩm";
   const productName = product.name.trim();
   return productName ? `${typeName} - ${productName}` : typeName;
 }
@@ -16,9 +29,9 @@ export function getProductDisplayName(product: Product) {
   return product.name.trim() || "Mẫu";
 }
 
-/** The product type's price, before this product's own discount. */
+/** The price of the product's fabric in its type (else the type's price), before this product's own discount. */
 export function getProductListPrice(product: Product, productTypes: ProductType[]) {
-  return getProductType(product, productTypes)?.price ?? product.price;
+  return getProductFabric(product, productTypes)?.price.trim() || getProductType(product, productTypes)?.price || product.price;
 }
 
 /** This product's own discount in đồng, never more than its list price. */
@@ -100,4 +113,21 @@ export function getProductTypeSlug(productType: ProductType) {
 
 export function getProductSlug(product: Product, productTypes: ProductType[]) {
   return slugify(getProductTitle(product, productTypes) || product.id);
+}
+
+
+/** The product a link points at; `slug` is its current slug, which differs from the link's for an old link. */
+export function findProductBySlug(products: Product[], productTypes: ProductType[], slug: string) {
+  const product = products.find((candidate) => getProductSlug(candidate, productTypes) === slug);
+  if (product) return { product, slug };
+  // Links made before fabrics were part of titles ("/tay-ngan-quan-dai-co-sen") still open the
+  // product; the caller swaps the address for the current slug. If the same product now exists in
+  // several fabrics, the old link means the type's first fabric (xô muslin, the only one then).
+  const matches = products.filter(
+    (candidate) => slugify(getLegacyProductTitle(candidate, productTypes) || candidate.id) === slug,
+  );
+  const legacy =
+    matches.find((candidate) => getProductType(candidate, productTypes)?.fabrics[0]?.id === candidate.fabricId) ??
+    matches[0];
+  return legacy ? { product: legacy, slug: getProductSlug(legacy, productTypes) } : null;
 }

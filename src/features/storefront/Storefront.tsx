@@ -4,9 +4,11 @@ import { getStorefrontSlugFromPath } from "../../app/routes";
 import { shopConfig } from "../../config/shop";
 import { trackStorefrontEvent } from "../analytics/storefrontAnalytics";
 import {
+  findProductBySlug,
   getProductSlug,
   getProductTitle,
   getProductType,
+  getProductTypeName,
   getProductTypeSizeChartImage,
   getStorefrontProducts,
 } from "../catalog/catalogUtils";
@@ -26,6 +28,7 @@ import {
 import { createOrderFileName, createOrderImageBlob } from "./cart/orderImage";
 import { useStoredCart } from "./cart/useStoredCart";
 import { PolicyModal, PolicySections } from "./components/PolicySections";
+import { getFabricSections } from "./policies";
 import { ProductDetail } from "./components/ProductDetail";
 import { ProductGrid, ProductGridSkeleton } from "./components/ProductGrid";
 import { ProductRail } from "./components/ProductRail";
@@ -84,6 +87,7 @@ type StorefrontProps = {
 /** The whole shopping experience: product list, product page, cart, checkout, menu and lightbox. */
 export function Storefront({ catalog, scene }: StorefrontProps) {
   const {
+    fabrics: catalogFabrics,
     productTypes: catalogProductTypes,
     products: catalogProducts,
     popularity: catalogPopularity,
@@ -142,13 +146,11 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
         .filter((group) => group.products.length > 0),
     [catalogProductTypes, storefrontProducts],
   );
-  const selectedProduct = useMemo(
-    () =>
-      selectedProductSlug
-        ? storefrontProducts.find((product) => getProductSlug(product, catalogProductTypes) === selectedProductSlug) ?? null
-        : null,
+  const selectedProductMatch = useMemo(
+    () => (selectedProductSlug ? findProductBySlug(storefrontProducts, catalogProductTypes, selectedProductSlug) : null),
     [catalogProductTypes, selectedProductSlug, storefrontProducts],
   );
+  const selectedProduct = selectedProductMatch?.product ?? null;
   const popularProducts = useMemo(
     () => getPopularProducts(storefrontProducts, catalogPopularity),
     [catalogPopularity, storefrontProducts],
@@ -188,7 +190,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
       ? [
           {
             ...getProductTypeSizeChartImage(selectedProductType, catalogProducts),
-            caption: `${selectedProductType.name || "Loại sản phẩm"} - bảng size`,
+            caption: `${getProductTypeName(selectedProductType)} - bảng size`,
           },
         ]
       : [];
@@ -544,6 +546,15 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
     return () => window.removeEventListener("popstate", syncProductTypeFromRoute);
   }, [isScene]);
 
+  // An old link (made before the fabric was part of the title) opened the product: show its current address.
+  useEffect(() => {
+    if (!selectedProductMatch || selectedProductMatch.slug === selectedProductSlug) return;
+    setSelectedProductSlug(selectedProductMatch.slug);
+    if (!isScene && getStorefrontSlugFromPath() === selectedProductSlug) {
+      window.history.replaceState(window.history.state, "", `/${selectedProductMatch.slug}${window.location.search}${window.location.hash}`);
+    }
+  }, [isScene, selectedProductMatch, selectedProductSlug]);
+
   useEffect(() => {
     if (selectedProductSlug || !shouldRestoreHomeScrollRef.current) return;
     shouldRestoreHomeScrollRef.current = false;
@@ -753,7 +764,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
               onProductOpen={openProduct}
             />
 
-            <PolicySections className="storefront-policy" includeIds />
+            <PolicySections className="storefront-policy" includeIds fabrics={catalogFabrics} />
           </>
         ) : null}
 
@@ -761,11 +772,12 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
           <>
             <ProductDetail
               key={selectedProduct.id}
+              fabrics={catalogFabrics}
               product={selectedProduct}
               productTypes={catalogProductTypes}
               selectedSize={selectedSize}
               sizeChartImage={getProductTypeSizeChartImage(selectedProductType, catalogProducts)}
-              sizeChartCaption={`${selectedProductType.name || "Loại sản phẩm"} - bảng size`}
+              sizeChartCaption={`${getProductTypeName(selectedProductType)} - bảng size`}
               onBack={closeProduct}
               onSizeChange={setSelectedSize}
               onImageOpen={setActiveImage}
@@ -815,7 +827,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
               products.length > 1 ? (
                 <details className="sidebar-product-type" key={productType.id}>
                   <summary>
-                    <span>{productType.name || "Loại sản phẩm"}</span>
+                    <span>{getProductTypeName(productType)}</span>
                     <ChevronDown size={15} aria-hidden="true" />
                   </summary>
                   {products.map((product) => (
@@ -836,7 +848,11 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
           <button type="button" onClick={() => goHomeSection("discount")}>Giảm giá</button>
           <button type="button" onClick={() => goHomeSection("payment")}>Thanh toán</button>
           <button type="button" onClick={() => goHomeSection("returns")}>Đổi hàng</button>
-          <button type="button" onClick={() => goHomeSection("muslin")}>Vải xô muslin</button>
+          {getFabricSections(catalogFabrics).map((section) => (
+            <button type="button" key={section.id} onClick={() => goHomeSection(section.id)}>
+              {section.title.replace(/ là gì\?$/, "")}
+            </button>
+          ))}
           <button type="button" onClick={() => goHomeSection("care")}>Bảo quản</button>
         </nav>
       </aside>
@@ -862,7 +878,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
         unavailableItemIds={unavailableCartItemIds}
       />
 
-      {isPolicyModalOpen ? <PolicyModal onClose={() => setIsPolicyModalOpen(false)} /> : null}
+      {isPolicyModalOpen ? <PolicyModal fabrics={catalogFabrics} onClose={() => setIsPolicyModalOpen(false)} /> : null}
 
       {orderImagePreviewUrl ? (
         <OrderImagePreview

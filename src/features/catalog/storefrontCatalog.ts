@@ -1,7 +1,9 @@
 import { isSupabaseConfigured } from "../../lib/supabaseConfig";
 import { fallbackCatalog, mapCatalogRows, type CatalogData, type CatalogRows } from "./catalogRows";
 
-const CATALOG_CACHE_KEY = "kng.studio.catalog.v1";
+// v2: the catalog carries the shop's fabrics, product types theirs and products a `fabricId`; a v1 copy
+// lacks them, so it is ignored.
+const CATALOG_CACHE_KEY = "kng.studio.catalog.v2";
 const CATALOG_API_TIMEOUT_MS = 6000;
 
 type CachedCatalog = {
@@ -16,7 +18,13 @@ export function readCachedCatalog(): CatalogData | null {
     const rawCache = window.localStorage.getItem(CATALOG_CACHE_KEY);
     if (!rawCache) return null;
     const cache = JSON.parse(rawCache) as CachedCatalog;
-    if (!Array.isArray(cache?.catalog?.products) || !Array.isArray(cache.catalog.productTypes)) return null;
+    if (
+      !Array.isArray(cache?.catalog?.products) ||
+      !Array.isArray(cache.catalog.productTypes) ||
+      !Array.isArray(cache.catalog.fabrics)
+    ) {
+      return null;
+    }
     return cache.catalog;
   } catch {
     return null;

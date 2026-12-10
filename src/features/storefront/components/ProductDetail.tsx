@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { sizeOptions } from "../../../data/mockCatalog";
 import { trackStorefrontEvent } from "../../analytics/storefrontAnalytics";
 import { getProductDiscount, getProductListPrice, getProductPrice, getProductTitle } from "../../catalog/catalogUtils";
+import { getProductFabric } from "../../catalog/fabrics";
 import { createCartDraft, formatSelectedSize } from "../cart/cartUtils";
 import type { CartDraft } from "../cart/cartTypes";
 import { IMAGE_WIDTHS } from "../storefrontConstants";
@@ -10,7 +11,7 @@ import type { GalleryImage } from "../storefrontTypes";
 import { getSupabaseImageSrc, getSupabaseImageSrcSet } from "../../../shared/utils/image";
 import { formatPrice } from "../../../shared/utils/money";
 import { DiscountMark } from "./DiscountMark";
-import type { Product, ProductImage, ProductType, SizeId } from "../../../types/catalog";
+import type { Fabric, Product, ProductImage, ProductType, SizeId } from "../../../types/catalog";
 import { PolicyAccordion } from "./PolicySections";
 import { ShopeeProductLink } from "./ShopeeProductLink";
 import { SmoothImage } from "../../../shared/components/SmoothImage";
@@ -23,6 +24,8 @@ export function getProductHeroImage(product: Product): ProductImage | undefined 
 }
 
 type ProductDetailProps = {
+  /** The shop's fabrics: the page explains the one this product is sewn in. */
+  fabrics: Fabric[];
   product: Product;
   productTypes: ProductType[];
   selectedSize: SizeId;
@@ -39,6 +42,7 @@ type ProductDetailProps = {
 };
 
 export function ProductDetail({
+  fabrics,
   product,
   productTypes,
   selectedSize,
@@ -53,6 +57,8 @@ export function ProductDetail({
   navigation,
 }: ProductDetailProps) {
   const productTitle = getProductTitle(product, productTypes);
+  // The product's own note ("Xô muslin 2 lớp") when it has one, else its fabric's name.
+  const productMaterial = product.material.trim() || getProductFabric(product, productTypes)?.name.trim() || "";
   const productPrice = formatPrice(getProductPrice(product, productTypes));
   const productListPrice = getProductDiscount(product, productTypes) > 0 ? formatPrice(getProductListPrice(product, productTypes)) : null;
   const galleryTrackRef = useRef<HTMLDivElement | null>(null);
@@ -127,8 +133,8 @@ export function ProductDetail({
               {productPrice}
               <DiscountMark price={productPrice} listPrice={productListPrice} />
             </strong>
-            {product.material.trim() || product.fit.trim() ? (
-              <p>{[product.material.trim(), product.fit.trim()].filter(Boolean).join(" · ")}</p>
+            {productMaterial || product.fit.trim() ? (
+              <p>{[productMaterial, product.fit.trim()].filter(Boolean).join(" · ")}</p>
             ) : null}
           </header>
 
@@ -256,7 +262,7 @@ export function ProductDetail({
             </div>
           </section>
 
-          <PolicyAccordion />
+          <PolicyAccordion fabrics={fabrics.filter((fabric) => fabric.id === product.fabricId)} />
         </div>
       </div>
     </section>
