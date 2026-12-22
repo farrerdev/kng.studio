@@ -191,6 +191,11 @@ function createSitemap(products, productTypes) {
       changefreq: "daily",
       priority: "1.0",
     },
+    {
+      loc: `${SITE_URL}/chinh-sach-doi-tra`,
+      changefreq: "monthly",
+      priority: "0.5",
+    },
     ...products.map((product) => ({
       loc: `${SITE_URL}/${getProductSlug(product, productTypes)}`,
       changefreq: "daily",
