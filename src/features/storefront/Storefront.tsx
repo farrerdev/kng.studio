@@ -29,7 +29,8 @@ import {
 import { createOrderFileName, createOrderImageBlob } from "./cart/orderImage";
 import { useStoredCart } from "./cart/useStoredCart";
 import { PolicyModal, PolicySections } from "./components/PolicySections";
-import { getFabricSections } from "./policies";
+import { ReturnsPolicyPage } from "./components/ReturnsPolicyPage";
+import { getFabricSections, RETURNS_POLICY_PAGE } from "./policies";
 import { getProductFabric } from "../catalog/fabrics";
 import { ProductDetail } from "./components/ProductDetail";
 import { ProductGrid, ProductGridSkeleton } from "./components/ProductGrid";
@@ -165,6 +166,9 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
     [catalogProductTypes, selectedProductSlug, selectedTypeGroup, storefrontProducts],
   );
   const selectedProduct = selectedProductMatch?.product ?? null;
+  const isReturnsPage = !isScene && selectedProductSlug === RETURNS_POLICY_PAGE.slug;
+  /** The product list, not a page of its own (product, type, exchange rules). */
+  const isHomeList = !selectedProduct && !selectedTypeGroup && !isReturnsPage;
   const popularProducts = useMemo(
     () => getPopularProducts(storefrontProducts, catalogPopularity),
     [catalogPopularity, storefrontProducts],
@@ -267,7 +271,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
     }, 240);
   };
   const openProduct = (product: Product) => {
-    if (!selectedProduct && !selectedTypeGroup) {
+    if (isHomeList) {
       homeScrollYRef.current = getScrollTop();
     }
     const slug = getProductSlug(product, catalogProductTypes);
@@ -278,7 +282,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
   };
   const openProductType = (productType: ProductType) => {
     setIsSidebarOpen(false);
-    if (!selectedProduct && !selectedTypeGroup) {
+    if (isHomeList) {
       homeScrollYRef.current = getScrollTop();
     }
     const slug = getProductTypeSlug(productType);
@@ -299,7 +303,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
   };
   const goHeaderHome = () => {
     setIsSidebarOpen(false);
-    if (selectedProduct || selectedTypeGroup) {
+    if (!isHomeList) {
       closeProduct();
       return;
     }
@@ -322,7 +326,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
       setSceneScrollRequest((request) => request + 1);
       return;
     }
-    if (selectedProduct || selectedTypeGroup) {
+    if (!isHomeList) {
       setSelectedProductSlug(null);
       window.history.pushState(null, "", "/");
       window.requestAnimationFrame(() => scrollToHomeSection(sectionId));
@@ -545,8 +549,8 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
 
   useEffect(() => {
     if (isScene) return;
-    applyStorefrontPageMeta(selectedProduct, catalogProductTypes, catalogProducts, selectedTypeGroup);
-  }, [catalogProductTypes, catalogProducts, isScene, selectedProduct, selectedTypeGroup]);
+    applyStorefrontPageMeta(selectedProduct, catalogProductTypes, catalogProducts, selectedTypeGroup, isReturnsPage);
+  }, [catalogProductTypes, catalogProducts, isReturnsPage, isScene, selectedProduct, selectedTypeGroup]);
 
   useEffect(() => {
     if (isScene || !("scrollRestoration" in window.history)) return;
@@ -750,7 +754,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
         ) : null}
 
         {/* One-line invitation to tour the 3D shop, on the featured rail's background (home list only, not inside the 3D shop). */}
-        {!isScene && !selectedProduct && !selectedTypeGroup ? (
+        {!isScene && isHomeList ? (
           <a className="store3d-invite" href={shopConfig.sites.store3d}>
             <Sparkles className="store3d-invite-spark" size={16} aria-hidden="true" />
             <span className="store3d-invite-text">
@@ -764,7 +768,19 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
         ) : null}
 
 
-        {catalogLoadState === "loading" ? <ProductGridSkeleton /> : null}
+        {isReturnsPage ? (
+          <>
+            <div className="shop-product-topbar">
+              <button className="shop-back" type="button" onClick={closeProduct}>
+                <ChevronLeft size={18} aria-hidden="true" />
+                Tất cả sản phẩm
+              </button>
+            </div>
+            <ReturnsPolicyPage />
+          </>
+        ) : null}
+
+        {catalogLoadState === "loading" && !isReturnsPage ? <ProductGridSkeleton /> : null}
 
         {catalogLoadState !== "loading" && selectedTypeGroup ? (
           <>
@@ -784,7 +800,7 @@ export function Storefront({ catalog, scene }: StorefrontProps) {
           </>
         ) : null}
 
-        {catalogLoadState !== "loading" && !selectedProduct && !selectedTypeGroup ? (
+        {catalogLoadState !== "loading" && isHomeList ? (
           <>
             {popularProducts.length > 0 ? (
               <ProductRail

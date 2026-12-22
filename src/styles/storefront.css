@@ -3823,3 +3823,42 @@ body:has(.storefront) {
   padding-top: 0;
   border-top: 1px solid var(--kng-line);
 }
+
+/* The exchange rules on their own page (/chinh-sach-doi-tra). */
+.returns-policy-page {
+  max-width: 680px;
+  padding-bottom: 48px;
+  color: var(--kng-ink);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.returns-policy-page h2 {
+  margin: 8px 0 18px;
+  font-size: 1.4rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.returns-policy-page h3 {
+  margin: 26px 0 8px;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.returns-policy-page ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.returns-policy-page p {
+  margin: 0;
+}
+
+.returns-policy-page a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

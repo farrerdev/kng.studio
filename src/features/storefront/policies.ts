@@ -63,6 +63,15 @@ export const POLICY_SECTIONS: PolicySection[] = [
   },
 ];
 
+export const RETURNS_POLICY_SECTION = POLICY_SECTIONS.find((section) => section.id === "returns");
+
+/** The exchange rules' own page, linked from Google Merchant Center: don't change the slug. */
+export const RETURNS_POLICY_PAGE = {
+  slug: "chinh-sach-doi-tra",
+  title: "Chính sách đổi hàng",
+  description: "Chính sách đổi hàng của KNG.studio: điều kiện, thời hạn và phí vận chuyển khi đổi sản phẩm.",
+};
+
 /** "Vải xô muslin là gì?" for each fabric that has something to say. */
 export function getFabricSections(fabrics: Fabric[]): PolicySection[] {
   return fabrics.flatMap((fabric) => {

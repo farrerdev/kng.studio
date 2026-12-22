@@ -9,6 +9,7 @@ import {
 import { getSupabaseImageSrc } from "../../shared/utils/image";
 import { formatPrice } from "../../shared/utils/money";
 import type { Product, ProductType } from "../../types/catalog";
+import { RETURNS_POLICY_PAGE } from "./policies";
 
 // Document title, description, Open Graph and canonical tags for the storefront page.
 
@@ -89,15 +90,16 @@ export function applyStorefrontPageMeta(
   productTypes: ProductType[],
   products: Product[],
   typePage: TypePage | null = null,
+  isReturnsPage = false,
 ) {
   const pageMeta = product
     ? createProductPageMeta(product, productTypes, products)
     : typePage
       ? createProductTypePageMeta(typePage, productTypes, products)
       : {
-        title: DEFAULT_PAGE_TITLE,
-        description: DEFAULT_PAGE_DESCRIPTION,
-        url: `${SITE_URL}/`,
+        title: isReturnsPage ? `${RETURNS_POLICY_PAGE.title} | KNG.studio` : DEFAULT_PAGE_TITLE,
+        description: isReturnsPage ? RETURNS_POLICY_PAGE.description : DEFAULT_PAGE_DESCRIPTION,
+        url: isReturnsPage ? `${SITE_URL}/${RETURNS_POLICY_PAGE.slug}` : `${SITE_URL}/`,
         image: DEFAULT_PAGE_IMAGE,
         imageAlt: "KNG.studio - đồ ngủ muslin, ở nhà cũng xinh",
         type: "website",
